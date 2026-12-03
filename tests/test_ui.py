@@ -1053,6 +1053,19 @@ class ShortcutsAndCopyActions(Pump, unittest.TestCase):
         cls.win.close()
         cls.tmp.cleanup()
 
+    def test_show_filter_hides_without_losing_cards(self):
+        w = self.win
+        w.sidebar.select({"view": "library"}, emit=True)
+        w._search_changed("")
+        total = len(w.browser.model.cards)
+        self.assertGreater(total, 1)
+        w.topbar.show.setCurrentIndex(w.topbar.show.findData("in_scene"))
+        shown = len(w.browser.model.cards)
+        self.assertLess(shown, total)
+        self.assertEqual(len(w.browser.model.all_cards), total)
+        w.topbar.show.setCurrentIndex(0)
+        self.assertEqual(len(w.browser.model.cards), total)
+
     def test_f_toggles_favourite_but_not_while_typing(self):
         w = self.win
         w.sidebar.select({"view": "library"}, emit=True)

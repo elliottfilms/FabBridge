@@ -100,3 +100,11 @@ Each feature is one commit; "Test by hand" says how to check it.
   (additive migration; set whenever an import succeeds, so older libraries start empty).
 - Test by hand: import an asset, open *Recently Imported*: it is first. Download another: *Recently Downloaded* lists it first.
 - Automated: `tests/test_ui.py` `ImportButtonFollowsTheScene.test_recent_views_...`.
+
+### Filters: Show and Resolution
+- Two combos next to Sort: **Show** (all, downloaded, not downloaded, in this scene, free, paid, owned) and **Resolution** (1K-8K). They filter the
+  cards already loaded (nothing is re-fetched; clearing the filter brings every card back). Assets that do not say which resolutions they offer
+  are kept. Type, category, provider and format filters already existed. "Paid" excludes assets you already own; Poly Haven counts as free.
+- Not covered: biome/region (no provider sends it), and "in this scene" follows the Import status that the scene tracking maintains.
+- Test by hand: in My Library set Show to *Downloaded* and then *In this scene*; set Resolution to 4K on Poly Haven Discover.
+- Automated: `tests/test_view_filter.py`, `tests/test_ui.py` `ShortcutsAndCopyActions.test_show_filter_...`.

@@ -161,16 +161,34 @@ class BrowserModel(QAbstractListModel):
         self.loader = loader
         self.fetcher_for = fetcher_for or (lambda c: None)
         self._row_of: dict[str, int] = {}
+        self.all_cards: list[Card] = []                # everything received; ``cards`` is what passes the filter
+        self.predicate: Callable[[Card], bool] | None = None
         loader.ready.connect(self._thumb_ready)
 
     # -- content ----------------------------------------------------------------------
     def set_cards(self, cards: list[Card]) -> None:
         self.beginResetModel()
-        self.cards = list(cards)
+        self.all_cards = list(cards)
+        self.cards = self._passing(self.all_cards)
+        self._row_of = {c.key: i for i, c in enumerate(self.cards)}
+        self.endResetModel()
+
+    def _passing(self, cards: list[Card]) -> list[Card]:
+        p = self.predicate
+        return [c for c in cards if p is None or p(c)]
+
+    def set_predicate(self, pred) -> None:
+        """Filter what is shown without losing what was loaded (None = show everything)."""
+        self.predicate = pred
+        self.beginResetModel()
+        self.cards = self._passing(self.all_cards)
         self._row_of = {c.key: i for i, c in enumerate(self.cards)}
         self.endResetModel()
 
     def append_cards(self, cards: list[Card]) -> int:
+        have = {c.key for c in self.all_cards}
+        self.all_cards += [c for c in cards if c.key not in have]
+        cards = self._passing(cards)
         new = [c for c in cards if c.key not in self._row_of]
         if new:
             self.beginInsertRows(QModelIndex(), len(self.cards), len(self.cards) + len(new) - 1)

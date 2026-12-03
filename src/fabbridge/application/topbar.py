@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QHBoxLayout, QLineEdit, QSlider, QToolButton, QWidget)
 
-from . import icons, theme
+from . import icons, theme, view_filter
 from .cards import COMPACT, GRID, LIST
 
 PROVIDERS = [("All Providers", None), ("Poly Haven", "polyhaven"), ("Fab · All", "fab"),
@@ -22,6 +22,7 @@ class TopBar(QWidget):
     provider_changed = Signal(object)
     category_changed = Signal(object)
     format_changed = Signal(object)
+    filter_changed = Signal()
     sort_changed = Signal(str)
     mode_changed = Signal(str)
     size_changed = Signal(int)
@@ -46,11 +47,17 @@ class TopBar(QWidget):
         self.category = self._combo(CATEGORIES, 100)
         self.format = self._combo(FORMATS, 90)
         self.sort = self._combo(SORTS, 110)
+        self.show = self._combo(view_filter.SHOW, 100)
+        self.resolution = self._combo(view_filter.RESOLUTIONS, 100)
+        self.show.setToolTip("Show only assets that are downloaded, in this Houdini scene, free, paid or owned")
+        self.resolution.setToolTip("Show only assets that offer this resolution (assets that do not say are kept)")
+        self.show.currentIndexChanged.connect(lambda _: self.filter_changed.emit())
+        self.resolution.currentIndexChanged.connect(lambda _: self.filter_changed.emit())
         self.provider.currentIndexChanged.connect(lambda _: self.provider_changed.emit(self.provider.currentData()))
         self.category.currentIndexChanged.connect(lambda _: self.category_changed.emit(self.category.currentData()))
         self.sort.currentIndexChanged.connect(lambda _: self.sort_changed.emit(self.sort.currentData()))
         self.format.currentIndexChanged.connect(lambda _: self.format_changed.emit(self.format.currentData()))
-        for w in (self.provider, self.category, self.format, self.sort):
+        for w in (self.provider, self.category, self.format, self.sort, self.show, self.resolution):
             lay.addWidget(w)
         # view mode (exclusive)
         self.modes = QButtonGroup(self)
@@ -84,6 +91,8 @@ class TopBar(QWidget):
         self.sort.setVisible(w >= 560)
         self.category.setVisible(wide)                         # the sidebar has the categories; keep the bar readable when narrow
         self.format.setVisible(wide)
+        self.show.setVisible(w >= 900)
+        self.resolution.setVisible(wide)
         self.slider.setVisible(w >= 720)          # thumbnail size is also a setting; keep the bar from overflowing
         self.settings_btn.setVisible(w >= 820)
 

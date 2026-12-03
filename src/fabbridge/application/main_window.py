@@ -36,6 +36,7 @@ from . import states
 from . import icons, theme
 from .bottom_panel import BottomPanel
 from .browser_view import BrowserView
+from . import view_filter
 from .cards import COMPACT, GRID, LIST, Card, ThumbnailLoader
 from .context import AppContext
 from .dialogs import DiagnosticsDialog, SettingsDialog
@@ -210,6 +211,7 @@ class MainWindow(QMainWindow):
         self.sidebar.rescan_requested.connect(self._rescan_library)
         self.sidebar.collection_menu.connect(self._collection_menu)
         self.topbar.search_changed.connect(self._search_changed)
+        self.topbar.filter_changed.connect(self._apply_view_filter)
         self.topbar.provider_changed.connect(self._provider_changed)
         self.topbar.category_changed.connect(self._category_changed)
         self.topbar.format_changed.connect(self._format_changed)
@@ -499,6 +501,12 @@ class MainWindow(QMainWindow):
         self.topbar.sort.blockSignals(True)
         self.topbar.sort.setCurrentIndex(max(0, i))
         self.topbar.sort.blockSignals(False)
+
+    def _apply_view_filter(self) -> None:
+        """Show / Resolution combos: hide cards that do not match (nothing is reloaded; the loaded cards are kept)."""
+        pred = view_filter.make_predicate(self.topbar.show.currentData() or "", self.topbar.resolution.currentData() or "",
+                                          in_scene=lambda c: c.status == "imported" or (c.local_id in self._in_houdini))
+        self.browser.model.set_predicate(pred)
 
     def _search_changed(self, text: str) -> None:
         self.query = text
