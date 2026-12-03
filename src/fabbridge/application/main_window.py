@@ -27,7 +27,7 @@ from ..backend.houdini_bridge.server import BridgeError, HoudiniBridgeServer, Jo
 from ..backend.ingest.folder_watch import FolderWatcher
 from ..backend.ingest.launcher_socket import LauncherReceiver
 from ..backend.providers.base import ProviderError
-from ..backend.providers.fab_meta import FILTER_FORMAT_CODES, QUIXEL_SELLER_IDS, is_quixel
+from ..backend.providers.fab_meta import FILTER_FORMAT_CODES, QUIXEL_NAMES, QUIXEL_SELLER_IDS, is_quixel
 from ..backend.providers.registry import ProviderRegistry
 from ..config import save_settings
 from ..protocol import clear_endpoint, ensure_token, write_endpoint
@@ -199,6 +199,7 @@ class MainWindow(QMainWindow):
         # ---- wiring
         self.sidebar.navigated.connect(self._navigate)
         self.sidebar.new_collection_requested.connect(self._new_collection_prompt)
+        self.sidebar.rescan_requested.connect(self._rescan_library)
         self.sidebar.collection_menu.connect(self._collection_menu)
         self.topbar.search_changed.connect(self._search_changed)
         self.topbar.provider_changed.connect(self._provider_changed)
@@ -311,6 +312,7 @@ class MainWindow(QMainWindow):
             n = len(self.ctx.db.search_assets())
             self._lib_text = f"Library: {n} asset{'s' if n != 1 else ''} · {fmt_size(self.ctx.db.storage_usage())}"
             self._lib_dirty = False
+            self._update_sidebar_counts()
         self.sb["lib"].setText(self._lib_text)
         if self.houdini:
             ss = self.houdini.sessions()
@@ -602,7 +604,9 @@ class MainWindow(QMainWindow):
     def local_assets(self) -> list[dict]:
         kind, db = self.view.get("view"), self.ctx.db
         coll = self.view.get("collection") if kind == "collection" else None
-        assets = db.search_assets("", None, "missing" if kind == "missing" else None, coll, provider=self.provider_filter)
+        pid, _scope = self._scope()
+        assets = db.search_assets("", None, "missing" if kind == "missing" else None, coll, provider=pid)
+        assets = [a for a in assets if self._scope_matches(a)]
         if kind == "downloaded":
             assets = [a for a in assets if a["state"] != "missing"]
         elif kind == "progress":
@@ -729,6 +733,28 @@ class MainWindow(QMainWindow):
         if pf.startswith("fab:seller:"):
             return "fab", ("seller", pf.split(":", 2)[2])
         return pf, None
+
+    @staticmethod
+    def _asset_seller(a: dict) -> tuple[str, str]:
+        """(seller id, seller name) of a downloaded Fab asset, from its stored listing record."""
+        lst = ((a.get("meta") or {}).get("listing")) or {}
+        return str(lst.get("seller_id") or ""), str(lst.get("seller") or a.get("publisher") or "")
+
+    def _scope_matches(self, a: dict) -> bool:
+        """Does a downloaded asset belong to the Fab scope chosen in the sidebar (Quixel, other publishers, one seller)?
+        The filter value ('fab:quixel') is NOT a provider name: it must never be handed to the database as one."""
+        _pid, scope = self._scope()
+        if scope is None:
+            return True
+        sid, name = self._asset_seller(a)
+        quixel = sid in QUIXEL_SELLER_IDS or name.strip().lower() in QUIXEL_NAMES
+        if scope == "quixel":
+            return quixel
+        if scope == "other":
+            return not quixel
+        if isinstance(scope, tuple) and scope[0] == "seller":
+            return sid == scope[1]
+        return True
 
     def _providers_to_query(self) -> list[str]:
         if parse_listing_ref(self.query):                         # a pasted fab.com link: look that listing up
@@ -1458,6 +1484,58 @@ class MainWindow(QMainWindow):
         self.workers.append(w)
         self.statusBar().showMessage(f"Importing {len(jobs)} item(s)…")
         w.start()
+
+    def _update_sidebar_counts(self) -> None:
+        """'Quixel Megascans (42)': how many DOWNLOADED assets each library section holds. Cheap: one query, in memory."""
+        try:
+            assets = [a for a in self.ctx.db.search_assets() if a["state"] != "missing"]
+            counts: dict[str, int] = {}
+            for flt, label in self._count_filters():
+                if flt.get("view") == "category":
+                    key = flt["category"]
+                    saved = self.cat_filter
+                    self.cat_filter = key
+                    try:
+                        counts[self.sidebar._key(flt)] = sum(1 for a in assets if self._category_matches(a))
+                    finally:
+                        self.cat_filter = saved
+                else:
+                    pf = flt.get("provider")
+                    saved = self.provider_filter
+                    self.provider_filter = pf
+                    try:
+                        pid, _ = self._scope()
+                        counts[self.sidebar._key(flt)] = sum(1 for a in assets if (pid is None or a["provider"] == pid) and self._scope_matches(a))
+                    finally:
+                        self.provider_filter = saved
+            self.sidebar.set_counts(counts)
+        except Exception:                                                  # a label must never break the window
+            log.exception("Could not update the sidebar counts")
+
+    def _count_filters(self):
+        from .sidebar import NAV
+        for title, entries in NAV:
+            if title in ("CATEGORIES", "PROVIDERS"):
+                for label, _ic, flt in entries:
+                    yield flt, label
+
+    def _rescan_library(self) -> None:
+        """Re-read asset.json files from disk and re-check which files are present (the 'Rescan library' action)."""
+        self.statusBar().showMessage("Rescanning the library…", 4000)
+
+        def work():
+            n = self.ctx.library.reindex()
+            missing = len(self.ctx.library.check_missing())
+            return n, missing
+        self.calls.submit(work, self._rescan_done, lambda m: self.statusBar().showMessage(f"Rescan failed: {m}", 8000))
+
+    @_live
+    def _rescan_done(self, res) -> None:
+        n, missing = res
+        self._lib_dirty = True
+        self.refresh(keep_scroll=True)
+        self._update_status()
+        self.statusBar().showMessage(f"Library rescanned: {n} asset(s) indexed, {missing} with missing files.", 8000)
 
     def _lib_dirty_refresh(self) -> None:
         self._lib_dirty = True

@@ -199,9 +199,9 @@ class WindowTests(Pump, unittest.TestCase):
     def test_sidebar_groups_and_entries_match_the_brief(self):
         sb = self.win.sidebar
         self.assertEqual(list(sb.groups), ["DISCOVER", "MY ASSETS", "DOWNLOADS", "COLLECTIONS", "CATEGORIES", "PROVIDERS"])
-        names = lambda g: [sb.groups[g].child(i).text(0) for i in range(sb.groups[g].childCount())]
+        names = lambda g: [sb.groups[g].child(i).data(0, Qt.UserRole + 1) for i in range(sb.groups[g].childCount())]      # plain labels: counts are shown after them
         self.assertEqual(names("DISCOVER"), ["Discover", "Featured", "Recently Added"])
-        self.assertEqual(names("MY ASSETS")[:4], ["My Library", "Fab Library", "Favourites", "Updates"])
+        self.assertEqual(names("MY ASSETS"), ["My Library", "Fab Library", "Favourites", "Updates", "Rescan library"])
         self.assertEqual(names("DOWNLOADS"), ["Downloaded", "In Progress", "Missing Files"])
         self.assertEqual(names("CATEGORIES"), ["3D Assets", "Materials", "Textures", "HDRIs", "Vegetation", "Decals",
                                                "Environments", "Industrial", "Architecture"])
@@ -913,3 +913,56 @@ class NoEpicSignIn(unittest.TestCase):
             (Path(d) / "settings.json").write_text(json.dumps({"epic_client_id": "x", "max_downloads": 4}))
             s = load_settings(d)
             self.assertEqual(s.max_downloads, 4)
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+class QuixelLibraryView(unittest.TestCase):
+    """Issue 2: the Quixel section said 'no assets' because 'fab:quixel' was handed to the database as a provider name."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.app, cls.ctx, cls.win, *_ = make_window(Path(cls.tmp.name))
+        Pump.app = cls.app
+        from fabbridge.backend.providers.fab_meta import QUIXEL_SELLER_IDS
+        qid = sorted(QUIXEL_SELLER_IDS)[0]
+        db = cls.ctx.db
+        for uid, name, sid, seller in (("q1", "Mossy Rock", qid, "Quixel Megascans"), ("q2", "Fern", qid, "Quixel Megaplants"),
+                                       ("o1", "Barrel", "other-seller", "Some Studio")):
+            db.upsert_asset(f"fab:{uid}", name, "fab", provider="fab", provider_id=uid, state="downloaded", publisher=seller,
+                            meta={"listing": {"seller_id": sid, "seller": seller}})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.win.close()
+        cls.tmp.cleanup()
+
+    def names(self):
+        return sorted(a["name"] for a in self.win.local_assets())
+
+    def test_quixel_scope_lists_downloaded_quixel_assets(self):
+        w = self.win
+        w.view = {"view": "downloaded"}
+        w.provider_filter = "fab:quixel"
+        self.assertEqual(self.names(), ["Fern", "Mossy Rock"])
+        w.provider_filter = "fab:other"
+        self.assertIn("Barrel", self.names())
+        self.assertNotIn("Fern", self.names())
+        w.provider_filter = "fab"
+        self.assertEqual(len(self.names()), 3)
+        w.provider_filter = None
+
+    def test_sidebar_counts_include_quixel(self):
+        w = self.win
+        w._update_sidebar_counts()
+        item = w.sidebar.items[w.sidebar._key({"view": "provider", "provider": "fab:quixel"})]
+        self.assertEqual(item.text(0), "Quixel Megascans (2)")
+
+    def test_zz_rescan_marks_assets_without_files_missing(self):
+        w = self.win
+        w._rescan_library()
+        for _ in range(50):
+            Pump.app.processEvents()
+            import time as _t; _t.sleep(0.02)
+        rows = {a["name"]: a["state"] for a in self.ctx.db.search_assets()}
+        self.assertEqual(rows["Fern"], "missing")          # these test assets have no files on disk

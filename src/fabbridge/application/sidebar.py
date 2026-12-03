@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QTreeWidget, QTreeWidgetItem
 
 from . import icons, theme
 
+RESCAN = {"action": "rescan"}
 NAV = [
     ("DISCOVER", [("Discover", "discover", {"view": "discover"}),
                   ("Featured", "featured", {"view": "featured"}),
@@ -14,7 +15,8 @@ NAV = [
     ("MY ASSETS", [("My Library", "library", {"view": "library"}),
                    ("Fab Library", "fab", {"view": "fablib"}),
                    ("Favourites", "heart", {"view": "favourites"}),
-                   ("Updates", "updates", {"view": "updates"})]),
+                   ("Updates", "updates", {"view": "updates"}),
+                   ("Rescan library", "refresh", RESCAN)]),
     ("DOWNLOADS", [("Downloaded", "downloaded", {"view": "downloaded"}),
                    ("In Progress", "progress", {"view": "progress"}),
                    ("Missing Files", "missing", {"view": "missing"})]),
@@ -41,6 +43,7 @@ class Sidebar(QWidget):
     navigated = Signal(dict)
     groups_changed = Signal()                       # the user folded or unfolded a group (the window remembers it)
     new_collection_requested = Signal()
+    rescan_requested = Signal()
     collection_menu = Signal(str, QPoint)
 
     def __init__(self, parent=None):
@@ -93,6 +96,7 @@ class Sidebar(QWidget):
     # -- building -------------------------------------------------------------------
     def _add(self, parent, label, ic, flt):
         it = QTreeWidgetItem([label])
+        it.setData(0, Qt.UserRole + 1, label)                 # the plain label; counts are appended to the shown text
         it.setIcon(0, icons.icon(ic))
         it.setData(0, Qt.UserRole, flt)
         it.setSizeHint(0, QSize(0, 29))
@@ -136,6 +140,13 @@ class Sidebar(QWidget):
             self.tree.setCurrentItem(self.items[keep])
             self.tree.blockSignals(False)
 
+    def set_counts(self, counts: dict[str, int]) -> None:
+        """Show '(n)' after the entries named by their filter key; entries not listed keep their plain label."""
+        for key, n in counts.items():
+            it = self.items.get(key)
+            if it is not None:
+                it.setText(0, f"{it.data(0, Qt.UserRole + 1)} ({n})")
+
     # -- interaction ----------------------------------------------------------------------
     def select(self, flt: dict, emit: bool = False) -> None:
         it = self.items.get(self._key(flt))
@@ -151,6 +162,11 @@ class Sidebar(QWidget):
             item.setExpanded(not item.isExpanded())
             return
         flt = item.data(0, Qt.UserRole)
+        if flt == RESCAN:
+            self.rescan_requested.emit()
+            if self._current_key and self._current_key in self.items:
+                self.tree.setCurrentItem(self.items[self._current_key])
+            return
         if flt == NEW_COLLECTION:
             self.new_collection_requested.emit()
             if self._current_key and self._current_key in self.items:
