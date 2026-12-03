@@ -143,7 +143,7 @@ class LinuxInstaller(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             out = r.stdout
             self.assertIn("-m venv", out)
-            self.assertIn("pip install -r", out)
+            self.assertRegex(out, r"pip install (--no-index .*)?-r")      # offline form when wheels/ exists
             self.assertIn("install_package.py --houdini 21.0", out)
             self.assertIn("fabbridge.desktop", out)
             self.assertEqual(list(Path(d).rglob("*")), [], "dry run must not create anything")

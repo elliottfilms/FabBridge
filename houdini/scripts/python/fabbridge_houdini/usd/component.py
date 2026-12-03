@@ -17,11 +17,12 @@ conversion), so the original quality and colour data are untouched.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..importer import (FORMAT_PRIORITY, READERS, ImportPlanError, _ReadFailure, _destroy, build_reader, import_scale,
-                        node_name, replace_or_create)
+from ..importer import (FORMAT_PRIORITY, READERS, USD_FORMATS, ImportPlanError, _ReadFailure, _destroy, _hou_path, build_reader,
+                        import_scale, node_name, replace_or_create)
 from ..materials.spec import MaterialSpec, build_specs
 
 
@@ -31,6 +32,9 @@ class LodSource:
     file: str
     format: str
     reader: str
+    # Other USD files of the same asset at the same LOD (Megaplants ships tree A, B, C, D ...). Only the USD scene route
+    # uses them (as variants); the polygon route reads just ``file``.
+    alts: list = field(default_factory=list)
 
 
 @dataclass
@@ -80,7 +84,13 @@ def plan_component(asset: dict, options: dict | None = None) -> ComponentPlan:
         if not os.path.isfile(path):
             raise ImportPlanError(f"File not found: {path}")
         fmt = str(best["format"]).lower()
-        lods.append(LodSource(idx, path, fmt, READERS[fmt]))
+        alts = []
+        if fmt in USD_FORMATS:
+            for m in sorted(levels[idx], key=lambda x: str(x.get("file") or "")):
+                f, mf = str(m.get("file") or ""), str(m.get("format", "")).lower()
+                if f != path and mf in USD_FORMATS and os.path.isabs(f) and os.path.isfile(f):
+                    alts.append(LodSource(idx, f, mf, READERS[mf]))
+        lods.append(LodSource(idx, path, fmt, READERS[fmt], alts))
     if options.get("lods", "all") == "best":
         lods = lods[:1]
     converted = asset.get("converted_dir")
@@ -140,6 +150,38 @@ def plan_material_variants(textures: list[dict], name: str, options: dict) -> tu
     return variants, (within[-1] if within else variants[0][0])
 
 
+def scene_features(path: str) -> dict | None:
+    """What an AUTHORED USD scene carries that a polygon round trip (File SOP -> Component Geometry) would lose: point instancers
+    (a Megaplants tree places thousands of leaf / twig instances this way), authored materials and skeletons.
+
+    Returns {'root', 'instancers', 'materials', 'skeletons', 'native'} or None when it cannot be told (no ``pxr``, unreadable
+    file, or no single root prim to reference). ``native`` is True when the scene is worth referencing as it is. Opens the
+    stage lazily and only walks prims, so it does not read mesh data (a 140 MB file takes about a second)."""
+    try:
+        from pxr import Usd, UsdGeom, UsdShade, UsdSkel
+    except ImportError:
+        return None
+    try:
+        stage = Usd.Stage.Open(str(path))
+    except Exception:                                    # noqa: BLE001 - pxr raises its own Tf errors
+        return None
+    if stage is None:
+        return None
+    default = stage.GetDefaultPrim()
+    roots = [default] if default and default.IsValid() else list(stage.GetPseudoRoot().GetChildren())
+    if len(roots) != 1:
+        return None
+    n = {"instancers": 0, "materials": 0, "skeletons": 0}
+    for prim in stage.Traverse(Usd.PrimAllPrimsPredicate):
+        if prim.IsA(UsdGeom.PointInstancer):
+            n["instancers"] += 1
+        elif prim.IsA(UsdShade.Material):
+            n["materials"] += 1
+        elif prim.IsA(UsdSkel.Skeleton):
+            n["skeletons"] += 1
+    return {"root": roots[0].GetName(), **n, "native": any(n.values())}
+
+
 def _cook(hou, node) -> list:
     try:
         node.cook(force=True)
@@ -159,6 +201,11 @@ def run_component(asset: dict, options: dict | None = None) -> dict:
         return {"ok": False, "message": str(exc), "nodes": []}
     import hou
     from ..materials import karma
+
+    if len(plan.lods) == 1 and plan.lods[0].format in USD_FORMATS and options.get("usd_scene", "reference") != "polygons":
+        feats = scene_features(plan.lods[0].file)
+        if feats and feats["native"]:                     # keep instancers / materials: do not flatten to polygons
+            return run_usd_reference(asset, plan, options, feats)
 
     created: list = []
     uid = str(asset.get("uid") or plan.name) + "|component"
@@ -248,6 +295,116 @@ def run_component(asset: dict, options: dict | None = None) -> dict:
            f"{lods}, {mats}. Written to {plan.usd_path}.")
     if plan.notes:
         msg += " " + "; ".join(plan.notes) + "."
+    gallery_note, item = _maybe_register_gallery(asset, options, plan)
+    if gallery_note:
+        msg += " " + gallery_note
+    return {"ok": True, "message": msg, "nodes": [n.path() for n in created], "usd": plan.usd_path,
+            **({"gallery": item} if item else {})}
+
+
+def variant_names(files: list[str]) -> list[str]:
+    """Short, unique variant names from file names: the part after the longest common prefix (cut back to a word boundary), so
+    Tree_Black_Alder_01_A / _01_B / _Branches become 01_A, 01_B, Branches. A single file keeps its full name."""
+    stems = [Path(f).stem for f in files]
+    if len(stems) > 1:
+        pre = os.path.commonprefix(stems)
+        pre = pre[: pre.rfind("_") + 1] if "_" in pre else ""
+        stems = [x[len(pre):] or x for x in stems]
+    names, seen = [], set()
+    for x in stems:
+        n = re.sub(r"[^A-Za-z0-9_]", "_", x) or "variant"
+        base, k = n, 2
+        while n in seen:
+            n, k = f"{base}_{k}", k + 1
+        seen.add(n)
+        names.append(n)
+    return names
+
+
+def _reference_node(box, path: str, root: str, prim: str, name: str):
+    ref = box.createNode("reference::2.0", name)
+    ref.parm("num_files").set(1)
+    ref.parm("filepath1").set(_hou_path(path))
+    ref.parm("primpath1").set(prim)
+    ref.parm("filerefprim1").set("")                       # '' = the explicit prim path below (menu: automatic / default / '')
+    ref.parm("filerefprimpath1").set("/" + root)
+    return ref
+
+
+def run_usd_reference(asset: dict, plan: "ComponentPlan", options: dict, feats: dict) -> dict:
+    """Bring an authored USD scene into /stage AS IT IS: one Reference LOP inside the usual ``fab_<name>`` subnet.
+
+    The Component Builder route reads geometry through a File SOP, which turns the scene into plain polygons: point instancers
+    (all the leaves of a Quixel / Megaplants tree), authored materials and skeletons are lost. Referencing the file keeps the
+    whole scene exactly as the artist authored it, and nothing is copied (the source file stays where it is). Main thread only.
+    """
+    import hou
+
+    lod = plan.lods[0]
+    created: list = []
+    skipped: list = []                                          # files that could not be referenced (reported, never silent)
+    variant_label: list = []
+    uid = str(asset.get("uid") or plan.name) + "|component"
+    try:
+        with hou.undos.group("FabBridge USD import"):
+            box, replaced = replace_or_create(hou, hou.node("/stage"), "subnet", plan.node_name, uid, bool(options.get("duplicate")))
+            created.append(box)
+            prim = "/" + plan.node_name
+            variants = [(lod.file, feats["root"])]
+            for alt in lod.alts:                              # the asset's other USD files become variants of one prim
+                f2 = scene_features(alt.file)
+                if f2:
+                    variants.append((alt.file, f2["root"]))
+                else:
+                    skipped.append(os.path.basename(alt.file))
+            if len(variants) == 1:
+                tail = _reference_node(box, lod.file, feats["root"], prim, "source")
+                errs = _cook(hou, tail)
+            else:
+                names = variant_names([f for f, _ in variants])
+                base = box.createNode("primitive", "base")
+                base.parm("primpath").set(prim)
+                tail = base
+                for i, ((f, root), vname) in enumerate(zip(variants, names)):
+                    ref = _reference_node(box, f, root, prim, f"ref_{vname}")
+                    av = box.createNode("addvariant", f"variant_{vname}")
+                    av.setInput(0, tail)
+                    av.setInput(1, ref)
+                    av.parm("primpath").set(prim)
+                    av.parm("variantset").set("variant")
+                    av.parm("variantname").set(vname)
+                    av.parm("setvariantselection").set(1 if i == 0 else 0)      # the first file is the default
+                    tail = av
+                variant_label = names
+                errs = _cook(hou, tail)
+            if errs:
+                raise _ReadFailure(errs)
+            box.node("output0").setInput(0, tail)
+            box.layoutChildren()
+            box.setComment(f"FabBridge: {plan.name}\n{lod.file}")
+            box.setDisplayFlag(True)
+            box.setSelected(True, clear_all_selected=True)
+            created = [box]
+    except _ReadFailure as exc:
+        _destroy(hou, created)
+        detail = "; ".join(dict.fromkeys(str(e).strip() for e in exc.errors if str(e).strip()))[:400]
+        return {"ok": False, "nodes": [], "message": f"Could not reference the USD scene: {detail}"}
+    except (hou.Error, KeyError) as exc:
+        _destroy(hou, created)
+        return {"ok": False, "nodes": [], "message": f"Houdini error while referencing the USD scene: {exc}"}
+    kept = [f"{feats[k]} {label}" for k, label in (("instancers", "point instancer(s)"), ("materials", "material(s)"),
+                                                   ("skeletons", "skeleton(s)")) if feats[k]]
+    shown_files = f"{os.path.basename(lod.file)}" if not variant_label else f"{len(variant_label)} files"
+    msg = (f"{'Rebuilt (replaced the earlier node)' if replaced else 'Built'} USD scene {plan.node_name} by referencing "
+           f"{shown_files} as authored (kept: {', '.join(kept)}). Nothing was converted or copied.")
+    if variant_label:
+        msg += (f" The files are variants of one prim (variant set 'variant': {', '.join(variant_label)}; default "
+                f"{variant_label[0]}): switch with a Set Variant LOP or the Scene Graph Details panel.")
+    if plan.specs:
+        msg += f" The scene's own materials are used; {len(plan.specs)} downloaded texture set(s) were not applied."
+    if skipped:
+        msg += f" Not imported (could not be read as a single scene): {', '.join(skipped)}."
+    plan.usd_path = lod.file.replace("\\", "/")                 # the gallery entry points at the scene itself
     gallery_note, item = _maybe_register_gallery(asset, options, plan)
     if gallery_note:
         msg += " " + gallery_note

@@ -141,10 +141,12 @@ def launch_browser_background(browser: str = "chrome") -> bool:
     """Start the chosen browser WITHOUT a window (see launch_chrome_background). Chrome by default; another browser only if chosen."""
     if browser == "chrome":
         return launch_chrome_background()
-    from .browser_integration import browser_exe
+    from .browser_integration import browser_exe, family
     exe = browser_exe(browser)
     if not exe:
         return False
+    if family(browser) == "firefox":
+        return False        # Firefox cannot start without a window (--headless is a separate, unusable instance): it must already be running
     try:
         kw = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if os.name == "nt" else {}
         subprocess.Popen([exe, "--no-startup-window"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)

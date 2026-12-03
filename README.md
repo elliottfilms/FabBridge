@@ -31,7 +31,7 @@ MaterialX materials for Karma, or as SOP geometry. Windows 11 and Linux.
 ```
 bash packaging/linux/install.sh
 ```
-Fab downloads through Chrome are Windows-only for now; on Linux download in a browser and use *Add zip* or the folder watcher.
+Browser integration also works on Linux (Chrome, Chromium, Edge and Firefox): `bash packaging/linux/install.sh --browser chrome` (repeatable), then load the extension; see [documentation/linux-install.md](documentation/linux-install.md). The shelf only appears if your `default.shelf` lists it; see the hand-off notes.
 
 ## Fab downloads through Chrome
 Fab has no download API, so FabBridge uses **your own signed-in browser**:
@@ -82,4 +82,8 @@ Layout: `src/fabbridge` (application, backend, providers, native host), `chrome-
 
 ## Status
 Verified against real services: Poly Haven downloads, Fab listings and downloads through Chrome, the Fab owned-library endpoint and Houdini 22
-imports. Windows 11 is the primary platform; the Linux install has not been tried on real hardware yet.
+imports. Windows 11 is the primary platform; the Linux (Red Hat 9) install, browser handshake (Chrome 150, Firefox 140 ESR) and Megaplants USD import were verified on a real machine; the real fab.com download flow on Linux is not.
+
+## More documentation
+- [Linux install and browser setup (Chrome, Chromium, Edge, Firefox)](documentation/linux-install.md) and the [Red Hat hand-off notes](documentation/linux-handoff.md)
+- [Product plan](documentation/product-plan.md), [releasing](documentation/releasing.md)

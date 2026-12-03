@@ -87,7 +87,11 @@ class BrowserPage(QWidget):
         top.addWidget(QLabel("Browser used for Fab", objectName="secondary"))
         self.choice = QComboBox()
         self.choice.addItem("Google Chrome (default)", "chrome")
+        if "chromium" in bi.BROWSERS:
+            self.choice.addItem("Chromium (optional)", "chromium")
         self.choice.addItem("Microsoft Edge (optional)", "edge")
+        if "firefox" in bi.BROWSERS:
+            self.choice.addItem("Mozilla Firefox (optional)", "firefox")
         self.choice.setCurrentIndex(self.choice.findData(self.browser))
         self.choice.currentIndexChanged.connect(self._chosen)
         top.addWidget(self.choice)
@@ -240,11 +244,11 @@ class BrowserPage(QWidget):
         val.setText(text)
 
     def _show(self, st: dict) -> None:
-        short = "Chrome" if self.browser == "chrome" else "Edge"
+        short = {"chrome": "Chrome", "chromium": "Chromium", "edge": "Edge", "firefox": "Firefox"}.get(self.browser, self.browser)
         self.b_install.setText(f"Install {short} integration")
         prof = st["extension_profiles"]
         self._set("browser", "ok" if st["exe"] else "bad",
-                  f"{st['label']} {st['version']}".strip() if st["exe"] else f"{st['label']} was not found on this PC")
+                  f"{st['label']} {st['version']}".strip() if st["exe"] else f"{st['label']} was not found on this computer")
         self._set("ext", "ok" if prof else "bad",
                   f"Loaded in profile “{prof[0]['profile']}” (version {prof[0]['version'] or '?'})" if prof else "Not loaded in the browser yet")
         self._set("enabled", "off" if not prof else "ok" if prof[0]["enabled"] else "bad",
@@ -277,7 +281,7 @@ class BrowserPage(QWidget):
         marker = "— checks —"
         txt = self.log.toPlainText().split(marker)[0].rstrip()
         lines = [f"{marker}", f"browser: {st['exe'] or 'not found'} {st['version']}",
-                 f"extension id: {bi.nh.extension_id()} (expected {st['extension_expected']})"]
+                 f"extension id: {st['extension_id']} (version expected {st['extension_expected']})"]
         lines += [("OK    " if ok else "FAIL  ") + f"{n}: {d}" for n, ok, d in st["host_checks"]]
         lines += [f"profile {e['profile']}: {e['path']} v{e['version']} {'enabled' if e['enabled'] else 'OFF'}" for e in st["extension_profiles"]]
         lines += [f"status probe took {getattr(self, 'cache_ms', 0):.0f} ms (off the UI thread)"]
@@ -298,8 +302,8 @@ class BrowserPage(QWidget):
         def work():
             lines = []
             with perf.timed("browser.install", budget_ms=1e9):
-                if sys.platform != "win32":
-                    raise OSError("the browser integration is for Windows")
+                if sys.platform != "win32" and not sys.platform.startswith("linux"):
+                    raise OSError("the browser integration is for Windows and Linux")
                 exe = bi.browser_exe(browser)
                 if not exe:
                     raise OSError(f"{bi.BROWSERS[browser]['label']} was not found. Install it, or choose another browser above.")
@@ -310,7 +314,7 @@ class BrowserPage(QWidget):
                 if bad:
                     raise OSError("registration did not verify: " + "; ".join(bad))
                 lines.append("Host registration verified (registry, manifest, extension id, launcher).")
-                ext = bi.stage_extension()
+                ext = bi.stage_extension(browser=browser)
                 lines.append(f"Prepared the extension folder: {ext}")
                 return lines, str(ext)
 
@@ -349,13 +353,25 @@ class BrowserPage(QWidget):
         if not self.opened_ext_page:                  # once per installation, never from a refresh or a callback
             self.opened_ext_page = True
             opened = bi.open_extensions_page(self.browser)
-        scheme = "chrome://extensions" if self.browser == "chrome" else "edge://extensions"
-        self.progress.setText("The host is registered. The extension still has to be loaded by you: it is NOT verified yet.")
-        self.guide.setText(
-            f"<b>One step is left, and only you can do it.</b> {self.label} does not let a program add an extension without your approval."
-            f"<br>1. On {scheme} {'(opened for you)' if opened else '(open it yourself)'} switch on <b>Developer mode</b> (top right)."
-            f"<br>2. Press <b>Load unpacked</b> and choose this folder (its path is on your clipboard):<br><b>{ext}</b>"
-            "<br>3. This page updates by itself: “Extension installed” and “Native messaging connection” turn green when it works.")
+        scheme = bi.BROWSERS[self.browser]["page"].split("#")[0]
+        if bi.family(self.browser) == "firefox":
+            self.progress.setText("The host is registered. The add-on still has to be loaded by you: it is NOT verified yet.")
+            self.guide.setText(
+                "<b>One step is left, and only you can do it.</b> Firefox does not let a program add an add-on without your approval."
+                f"<br>1. On {scheme} {'(opened for you)' if opened else '(open it yourself)'} press <b>Load Temporary Add-on…</b>"
+                f"<br>2. Choose <b>manifest.json</b> inside this folder (its path is on your clipboard):<br><b>{ext}</b>"
+                "<br>3. Allow the fab.com access it asks for (Firefox: Add-ons &amp; themes, then FabBridge, then Permissions)."
+                "<br>A temporary add-on is removed when Firefox closes. To keep it, use Firefox Developer Edition / ESR / Nightly with "
+                "<i>xpinstall.signatures.required</i> = false in about:config and open <b>fabbridge-firefox.xpi</b> from the folder above, "
+                "or have it signed on addons.mozilla.org (self-distribution)."
+                "<br>4. This page updates by itself: “Extension installed” and “Native messaging connection” turn green when it works.")
+        else:
+            self.progress.setText("The host is registered. The extension still has to be loaded by you: it is NOT verified yet.")
+            self.guide.setText(
+                f"<b>One step is left, and only you can do it.</b> {self.label} does not let a program add an extension without your approval."
+                f"<br>1. On {scheme} {'(opened for you)' if opened else '(open it yourself)'} switch on <b>Developer mode</b> (top right)."
+                f"<br>2. Press <b>Load unpacked</b> and choose this folder (its path is on your clipboard):<br><b>{ext}</b>"
+                "<br>3. This page updates by itself: “Extension installed” and “Native messaging connection” turn green when it works.")
         self.guide.show()
         self.test = {"phase": "connect", "since": time.time(), "wait": 600, "quiet": True}
         self.probe()
@@ -445,7 +461,7 @@ class BrowserPage(QWidget):
         def work():
             bi.uninstall_host(browser)
             bi.install_host(browser)
-            return [], str(bi.stage_extension())
+            return [], str(bi.stage_extension(browser=browser))
         bus = self.bus
 
         def done(res):

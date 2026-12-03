@@ -1,0 +1,155 @@
+# FabBridge on Red Hat Enterprise Linux: what was done and how it runs
+
+Hand-off for another AI agent / developer. Project: FabBridge (standalone Fab / Poly Haven asset library, Houdini 21/22
+Solaris + MaterialX integration, browser extension for Fab downloads). This copy is the RHEL build in
+`~/Documents/FabBridge-RedHat-Linux` (not a git repository, so there is no diff: the changed files are listed below and bundled
+in `fabbridge-linux-changes.tar.gz`, with their original relative paths).
+
+## Environment it was made to run on
+
+| | |
+|---|---|
+| OS | RHEL 9 family (kernel 5.14, el9), x86_64, zsh |
+| Python | system `python3.11` builds the venv (`python3` is 3.9: too old, the app needs 3.10+) |
+| Qt | PySide6-Essentials 6.8.3 from the bundled `wheels/` folder (offline, no root) |
+| Houdini | `/opt/hfs22.0.466` (also 22.0.387, 21.0.596, 21.0.700); prefs in `~/houdini22.0`; studio sets `HOUDINI_PACKAGE_DIR` to shared folders |
+| Browsers | Google Chrome 150 (`/usr/bin/google-chrome`), Firefox 140.12 **ESR** (`/usr/bin/firefox`), both system packages |
+
+## 1. Base install (no code changes)
+
+`INSTALL.txt` + `packaging/linux/install.sh` already supported Linux.
+
+```sh
+sh packaging/linux/install.sh                      # .venv from bundled wheels, ~/.local/bin/fabbridge, .desktop menu entry
+sh packaging/linux/install.sh --no-venv --no-desktop --houdini 22.0   # Houdini package -> ~/houdini22.0/packages/fabbridge.json
+```
+
+Qt needs a desktop session (X11/XWayland); if the window does not appear: `QT_QPA_PLATFORM=xcb fabbridge`.
+
+### Houdini shelf not visible (configuration, not code)
+
+The package loaded fine (verified with `hython`: `hou.shelves.shelves()` contained `fabbridge`, module imported, pref dir
+`~/houdini22.0`). The shelf did not appear because the user's `~/houdini22.0/toolbar/default.shelf` lists the "Creation
+Shelves" shelf set explicitly (`<shelfSet name="creation">`) and `fabbridge` was not a member. Fix: with Houdini **closed**, add
+`<memberToolshelf name="fabbridge"/>` to that set (backup kept as `default.shelf.bak-fabbridge`). Houdini rewrites this file on
+exit, so never edit it while Houdini runs. The same can be done in the UI: `+` on the shelf tab bar, Shelves, FabBridge.
+
+## 2. Browser extension on Linux (Chrome, Chromium, Edge, Firefox)
+
+**Problem:** the Chrome-extension integration was Windows-only: the native-messaging host was registered through the Windows
+registry and the Settings page refused to run elsewhere.
+
+**Design:** the native-messaging host (`src/fabbridge/native_host/host.py`, stdio, unchanged) is started by the browser from a
+per-user manifest. On Linux:
+
+| Browser | Manifest location | Allow-list key |
+|---|---|---|
+| Chrome | `~/.config/google-chrome/NativeMessagingHosts/com.fabbridge.host.json` | `allowed_origins`: `chrome-extension://<id derived from manifest "key">/` |
+| Chromium | `~/.config/chromium/NativeMessagingHosts/...` | same |
+| Edge | `~/.config/microsoft-edge/NativeMessagingHosts/...` | same |
+| Firefox | `~/.mozilla/native-messaging-hosts/com.fabbridge.host.json` | `allowed_extensions`: `fabbridge@fabbridge.local` |
+
+The manifest `path` is a launcher script `~/.config/FabBridge/native/fabbridge_host.sh`
+(`exec "<venv python>" ".../native_host/host.py" "$@"`). Snap/Flatpak browsers are not covered (they sandbox those folders).
+
+**Changed files**
+
+- `src/fabbridge/native_host/install.py`: Linux registration (`LINUX_DIRS`, `write_files`, `install`, `remove`,
+  `registered_for(browser)`, `linux_manifest_path`), `FIREFOX_ID`, CLI `--browser chrome|chromium|edge|firefox` (repeatable),
+  `--status`, `--remove`. Windows behaviour is kept.
+- `src/fabbridge/backend/browser_integration.py`: cross-platform `BROWSERS` table (Chromium and Firefox on Linux), `browser_exe`
+  via `shutil.which`, cached `--version`, per-browser profile dirs, Firefox profile scan (`extensions.json`), Linux
+  `host_checks` (manifest, allow-list, launcher executable, interpreter and `host.py` exist), `firefox_manifest()`,
+  `stage_extension(browser=...)` (builds a Firefox-flavoured copy + `fabbridge-firefox.xpi`), per-browser
+  `open_extensions_page`, and a CLI: `python -m fabbridge.backend.browser_integration --stage chrome|firefox`.
+- `src/fabbridge/backend/browser_downloads.py`: `launch_browser_background` returns False for Firefox (it cannot start without a
+  window; it must already be running).
+- `src/fabbridge/application/browser_page.py`: removed the "Windows only" guard, added Chromium/Firefox to the browser list,
+  Firefox-specific install guide text, uses the staged folder per browser.
+- `chrome-extension/background.js`: `browserName()`/`browserVersion()` report `firefox` (the Chrome manifest is untouched).
+- `packaging/linux/install.sh`: `--browser NAME` (repeatable) registers the host and stages the extension; works with `--uninstall`.
+- `INSTALL.txt`: documents the above.
+
+**Firefox extension differences** (generated by `firefox_manifest()`, the source folder stays Chrome-flavoured): no
+`background.service_worker` (uses `background.scripts`, an event page), no `key`/`minimum_chrome_version`, adds
+`browser_specific_settings.gecko.id` (`fabbridge@fabbridge.local`, `strict_min_version` 115). Everything else is identical.
+
+**Loading the extension is manual** (browsers refuse programmatic installs):
+- Chrome/Chromium/Edge: `chrome://extensions`, Developer mode, Load unpacked, `~/.config/FabBridge/chrome-extension`.
+- Firefox: temporary add-on via `about:debugging#/runtime/this-firefox` (manifest.json in `~/.config/FabBridge/firefox-extension`),
+  or keep it permanently with the ESR script below.
+
+### Firefox ESR: keeping the unsigned add-on
+
+`packaging/linux/firefox_esr_profile.py` (new): writes only `xpinstall.signatures.required=false` into a profile's `user.js`
+inside a marked block (backup `user.js.fabbridge-backup`, `--remove` undoes it, `--dry-run`, `--list`, `--profile DIR`).
+It refuses while Firefox uses the profile (checks the `lock` symlink PID) and on non-ESR/Dev/Nightly builds unless `--force`.
+The default profile is the one named by the `[Install...]` section of `profiles.ini` (what a launch really opens), not the
+legacy `Default=1` flag (that was a bug found and fixed). After it runs the user opens
+`firefox ~/.config/FabBridge/fabbridge-firefox.xpi` and approves Firefox's prompt. Release Firefox ignores the pref; the
+alternative is signing the `.xpi` on addons.mozilla.org (`web-ext sign --channel unlisted`, needs the user's own AMO credentials;
+Node is not installed on the machine). The pref disables signature checks for every add-on in that profile.
+
+### How it was verified
+
+- Unit tests: `tests/test_linux_browser.py` (new, 13 tests, throwaway `HOME`).
+- Real end-to-end, throwaway `HOME` and a fake app speaking the real HMAC handshake (`HoudiniBridgeServer`):
+  **Firefox 140 ESR**: add-on placed in the profile (`extensions/<id>.xpi`, `xpinstall.signatures.required=false`,
+  `extensions.autoDisableScopes=0`), `firefox --headless --profile ...`; the bridge received `hello {browser: "firefox"}`.
+  **Chrome 150**: branded Chrome 137+ ignores `--load-extension`, so the extension was loaded through the DevTools pipe
+  (`--remote-debugging-pipe --enable-unsafe-extension-debugging`, fds 3/4 with `close_fds=False`, message
+  `Extensions.loadUnpacked`); it got the expected id `glhpfimgogebmdfebmgpjljjnhoepppn`, and the bridge received
+  `hello {browser: "chrome"}`.
+- Not verified: the real fab.com download flow, and the Settings page rendered in the live app (only offscreen tests).
+
+## 3. Quixel / Megaplants USD plants imported with no materials and no leaves
+
+**Root cause:** `houdini/scripts/python/fabbridge_houdini/usd/component.py` always read the USD through a File SOP and rewrote
+it with Component Geometry, which flattens the scene to polygons. A Megaplants tree is authored with one `UsdGeomPointInstancer`
+(2,963 leaf/twig instances for tree A), authored `UsdPreviewSurface` materials bound through `GeomSubset`s, and `SkelRoot`
+skeletons. All of that was dropped (result: 1 mesh, 0 instancers, 0 materials). Also only the first of five USD files was used.
+
+**Fix (`component.py`):**
+- `scene_features(path)`: with `pxr`, detects point instancers / materials / skeletons and the single root prim to reference.
+- `run_component`: for a single-LOD USD source whose scene is "native", call `run_usd_reference` instead of the polygon route.
+  Opt out with option `usd_scene="polygons"`.
+- `run_usd_reference`: builds the usual `/stage/fab_<name>` subnet with a `reference::2.0` LOP (`filepath1`, `primpath1`,
+  `filerefprim1=""` + `filerefprimpath1="/<root>"`); nothing is converted or copied. If the asset has other USD files at the same
+  LOD (`LodSource.alts`), a `primitive` base plus one `addvariant` LOP per file builds a variant set `variant`
+  (`variant_names()`: `01_A`, `01_B`, `01_C`, `01_D`, `Branches`), default = first file (only the first Add Variant sets the selection).
+- Result in Houdini 22.0.466 for "Megaplants: Black Alder": 18 meshes (7 leaf meshes), 1 instancer, 2 materials, 27/27
+  subsets bound; variants switch between 2963 / 670 / 324 / 1820 instances; `Branches` has 14 meshes and no instancer.
+
+**Known limits:** this download ships no texture images (`"textures": []`), so leaves are flat green by design of the asset;
+non-USD siblings (FBX) are not variants; Houdini must be restarted to pick up the new importer; verified with `hython`, not by
+clicking through the FabBridge panel.
+
+**Tests:** `tests/test_usd_scene.py` (new). Run `hython tests/test_usd_scene.py` (needs `pxr`; 10 tests) and the pure-Python
+part in the venv (`cd tests && ../.venv/bin/python -m unittest test_usd_scene`; 4 pass, 6 skip without `pxr`).
+
+## 4. Running the tests on Linux
+
+```sh
+cd tests
+QT_QPA_PLATFORM=offscreen ../.venv/bin/python -m unittest test_linux_browser test_browser_integration test_browser_downloads test_bridge test_materials test_phase6
+```
+
+Do not use `python -I` (it hides the test modules). Known, unrelated issues:
+- `test_linux.LinuxInstaller.test_dry_run_changes_nothing_and_shows_the_plan` fails: it expects `pip install -r` but the
+  installer prints `pip install --no-index ... -r` because `wheels/` exists. Failed before any change here.
+- `test_settings_stability` / `procstats` import `ctypes.WinDLL` and cannot load on Linux.
+- `test_chrome_e2e` is Windows + Edge only.
+
+## 5. Files
+
+Modified: `src/fabbridge/native_host/install.py`, `src/fabbridge/backend/browser_integration.py`,
+`src/fabbridge/backend/browser_downloads.py`, `src/fabbridge/application/browser_page.py`, `chrome-extension/background.js`,
+`packaging/linux/install.sh`, `INSTALL.txt`, `houdini/scripts/python/fabbridge_houdini/usd/component.py`.
+New: `packaging/linux/firefox_esr_profile.py`, `tests/test_linux_browser.py`, `tests/test_usd_scene.py`, `HANDOFF.md`.
+
+Machine-level state created outside the repo (all per-user, no root): `.venv/`, `~/.local/bin/fabbridge`,
+`~/.local/share/applications/fabbridge.desktop`, `~/houdini22.0/packages/fabbridge.json`, the shelf-set line in
+`~/houdini22.0/toolbar/default.shelf`, `~/.config/FabBridge/{native,chrome-extension,firefox-extension,fabbridge-firefox.xpi}`,
+the Chrome and Firefox native-messaging manifests above, and the `user.js` block in the Firefox profile
+`h8kzc554.default-default`. Undo: `install.sh --uninstall --browser chrome --browser firefox --houdini 22.0`, and
+`firefox_esr_profile.py --remove`.

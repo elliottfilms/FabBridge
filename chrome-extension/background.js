@@ -71,12 +71,15 @@ async function ensureContentScript(tabId) {     // the tab may predate the exten
 }
 
 function browserName() {                        // which browser is this extension running in? (reported to FabBridge)
+  if (/Firefox\//.test(navigator.userAgent)) return "firefox";
   const brands = ((navigator.userAgentData && navigator.userAgentData.brands) || []).map((b) => b.brand);
   if (brands.includes("Microsoft Edge")) return "edge";
   if (brands.includes("Google Chrome")) return "chrome";
   return "chromium";
 }
 function browserVersion() {
+  const f = /Firefox\/([\d.]+)/.exec(navigator.userAgent);
+  if (f) return f[1];
   const b = ((navigator.userAgentData && navigator.userAgentData.brands) || []).find((x) => /Chrome|Edge/.test(x.brand) && !/Not/.test(x.brand));
   return b ? b.version : "";
 }

@@ -3,15 +3,17 @@
 #
 #   packaging/linux/install.sh                       create .venv, install dependencies, add menu entry + `fabbridge`
 #   packaging/linux/install.sh --houdini 21.0        ... and install the Houdini package for that version
+#   packaging/linux/install.sh --browser chrome      ... and register the browser extension's native-messaging host (chrome|chromium|edge|firefox,
+#                                                       repeatable; per-user manifests only, see INSTALL.txt for loading the extension)
 #   packaging/linux/install.sh --dry-run             print what would happen, change nothing
 #   packaging/linux/install.sh --uninstall           remove the menu entry and command (keeps .venv and your library)
 #
 # Options: --python PATH (interpreter to build the venv with)   --no-venv (reuse an existing .venv)
-#          --no-desktop (skip the menu entry / command)         --houdini VER (repeatable)
+#          --no-desktop (skip the menu entry / command)         --houdini VER (repeatable)   --browser NAME (repeatable)
 #
 # Nothing here touches your asset library, other Houdini packages, or anything outside:
 #   ./.venv, ~/.local/bin/fabbridge, $XDG_DATA_HOME/applications/fabbridge.desktop, and (only if asked)
-#   <houdini prefs>/packages/fabbridge.json.
+#   <houdini prefs>/packages/fabbridge.json, and (only if asked) the browser's per-user NativeMessagingHosts/com.fabbridge.host.json.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -21,6 +23,7 @@ NO_VENV=0
 NO_DESKTOP=0
 PYTHON=""
 HOUDINI_VERSIONS=""
+BROWSERS=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -30,7 +33,8 @@ while [ $# -gt 0 ]; do
         --no-desktop) NO_DESKTOP=1 ;;
         --python) shift; PYTHON="${1:?--python needs a path}" ;;
         --houdini) shift; HOUDINI_VERSIONS="$HOUDINI_VERSIONS ${1:?--houdini needs a version, e.g. 21.0}" ;;
-        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        --browser) shift; BROWSERS="$BROWSERS ${1:?--browser needs a name: chrome, chromium, edge or firefox}" ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
     esac
     shift
@@ -51,6 +55,9 @@ if [ "$UNINSTALL" = 1 ]; then
     run rm -f "$WRAPPER" "$DESKTOP"
     for v in $HOUDINI_VERSIONS; do
         run "$VENV_PY" "$ROOT/houdini/package/install_package.py" --houdini "$v" --remove
+    done
+    for b in $BROWSERS; do
+        run env PYTHONPATH="$ROOT/src" "$VENV_PY" -m fabbridge.native_host.install --remove --browser "$b"
     done
     say "Removed the menu entry and the fabbridge command. ${ROOT}/.venv and your library were left alone."
     exit 0
@@ -125,6 +132,12 @@ fi
 # ---- Houdini package (opt-in) -------------------------------------------------------------------------------------------
 for v in $HOUDINI_VERSIONS; do
     run "$VENV_PY" "$ROOT/houdini/package/install_package.py" --houdini "$v"
+done
+
+# ---- Browser extension native-messaging host (opt-in) ------------------------------------------------------------------------
+for b in $BROWSERS; do
+    run env PYTHONPATH="$ROOT/src" "$VENV_PY" -m fabbridge.native_host.install --browser "$b"
+    run env PYTHONPATH="$ROOT/src" "$VENV_PY" -m fabbridge.backend.browser_integration --stage "$b"
 done
 
 # ---- Qt platform libraries: a warning, never an error ---------------------------------------------------------------------
