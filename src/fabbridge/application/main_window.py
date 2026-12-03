@@ -52,7 +52,9 @@ SCENE_UNITS = {"mm": 0.001, "cm": 0.01, "m": 1.0, "in": 0.0254, "ft": 0.3048}   
 
 PAGE = 48
 FAB_LISTING_TYPES = {"model": "3d-model", "surface": "material", "decal": "decal"}
-LOCAL_VIEWS = {"library", "downloaded", "progress", "missing", "updates", "favourites", "collection", "fablib"}
+LOCAL_VIEWS = {"library", "downloaded", "progress", "missing", "updates", "favourites", "collection", "fablib", "recent_downloaded",
+               "recent_imported"}
+RECENT_LIMIT = 50
 CATALOGUE_SORTS = [("Most relevant", "popular"), ("Recently added", "newest"), ("Alphabetical", "name"),
                    ("Downloaded first", "downloaded"), ("3D models first", "kind:model"), ("Materials first", "kind:surface")]
 LOCAL_SORTS = [("Recently added", "newest"), ("Name A–Z", "name"), ("Largest", "size")]
@@ -67,6 +69,7 @@ EMPTY = {
     "downloaded": "Nothing downloaded yet.", "progress": "No downloads or imports are in progress.",
     "missing": "No assets have missing files.", "updates": "No updates: every downloaded asset already has its largest size.",
     "favourites": "No favourites yet. Click the heart on a card.", "collection": "This collection is empty.",
+    "recent_downloaded": "Nothing downloaded yet.", "recent_imported": "Nothing has been imported into Houdini yet.",
 }
 
 
@@ -630,6 +633,10 @@ class MainWindow(QMainWindow):
             assets = [a for a in assets if a["state"] != "missing"]
         elif kind == "progress":
             assets = [a for a in assets if a["import_status"] == "importing"]
+        elif kind == "recent_downloaded":
+            assets = [a for a in assets if a["state"] != "missing"]
+        elif kind == "recent_imported":
+            assets = [a for a in assets if a.get("imported_at")]
         elif kind == "updates":
             assets = [a for a in assets if cf.update_available(a)]
         elif kind == "favourites":
@@ -640,6 +647,10 @@ class MainWindow(QMainWindow):
         if terms and self.sort not in ("name", "size"):               # typed a search: best matches first
             rank = {a["id"]: sc for sc, a in scored}
             assets.sort(key=lambda a: -rank[a["id"]])
+        if kind in ("recent_downloaded", "recent_imported"):         # newest first, and only the latest few
+            col = "added_at" if kind == "recent_downloaded" else "imported_at"
+            assets.sort(key=lambda a: -(a.get(col) or 0))
+            return assets[:RECENT_LIMIT]
         if self.sort == "name":
             assets.sort(key=lambda a: a["name"].lower())
         elif self.sort == "size":

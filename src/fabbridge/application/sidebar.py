@@ -18,6 +18,8 @@ NAV = [
                    ("Updates", "updates", {"view": "updates"}),
                    ("Rescan library", "refresh", RESCAN)]),
     ("DOWNLOADS", [("Downloaded", "downloaded", {"view": "downloaded"}),
+                   ("Recently Downloaded", "recent", {"view": "recent_downloaded"}),
+                   ("Recently Imported", "progress", {"view": "recent_imported"}),
                    ("In Progress", "progress", {"view": "progress"}),
                    ("Missing Files", "missing", {"view": "missing"})]),
     ("COLLECTIONS", []),

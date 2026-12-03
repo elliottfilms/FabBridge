@@ -94,3 +94,9 @@ Each feature is one commit; "Test by hand" says how to check it.
 - Test by hand: click an asset, press F (heart toggles), click the search box and type "f" (nothing toggles); press Delete on a downloaded asset
   (confirmation appears); right-click > Copy asset ID and paste somewhere.
 - Automated: `tests/test_ui.py` `ShortcutsAndCopyActions`.
+
+### Recently imported / Recently downloaded
+- Two new lists under DOWNLOADS (newest first, latest 50). Downloaded uses the existing added time; imported uses a new `imported_at` column
+  (additive migration; set whenever an import succeeds, so older libraries start empty).
+- Test by hand: import an asset, open *Recently Imported*: it is first. Download another: *Recently Downloaded* lists it first.
+- Automated: `tests/test_ui.py` `ImportButtonFollowsTheScene.test_recent_views_...`.

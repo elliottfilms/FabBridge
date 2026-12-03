@@ -202,7 +202,7 @@ class WindowTests(Pump, unittest.TestCase):
         names = lambda g: [sb.groups[g].child(i).data(0, Qt.UserRole + 1) for i in range(sb.groups[g].childCount())]      # plain labels: counts are shown after them
         self.assertEqual(names("DISCOVER"), ["Discover", "Featured", "Recently Added"])
         self.assertEqual(names("MY ASSETS"), ["My Library", "Fab Library", "Favourites", "Updates", "Rescan library"])
-        self.assertEqual(names("DOWNLOADS"), ["Downloaded", "In Progress", "Missing Files"])
+        self.assertEqual(names("DOWNLOADS"), ["Downloaded", "Recently Downloaded", "Recently Imported", "In Progress", "Missing Files"])
         self.assertEqual(names("CATEGORIES"), ["3D Assets", "Materials", "Textures", "HDRIs", "Vegetation", "Decals",
                                                "Environments", "Industrial", "Architecture"])
         self.assertEqual(names("PROVIDERS"), ["All providers", "Poly Haven", "Quixel Megascans", "Fab · all", "Fab · other publishers"])
@@ -1003,6 +1003,20 @@ class ImportButtonFollowsTheScene(unittest.TestCase):
 
     def status(self):
         return self.ctx.db.get_asset(self.id)["import_status"]
+
+    def test_recent_views_are_newest_first_and_imported_needs_an_import(self):
+        w, db = self.win, self.ctx.db
+        a = db.upsert_asset("fab:rec-a", "Rec A", "fab", provider="fab", provider_id="rec-a", state="downloaded")
+        b = db.upsert_asset("fab:rec-b", "Rec B", "fab", provider="fab", provider_id="rec-b", state="downloaded")
+        self.assertIsNone(db.get_asset(a)["imported_at"])
+        db.upsert_asset("fab:rec-a", "Rec A", "fab", import_status="imported")
+        self.assertGreater(db.get_asset(a)["imported_at"], 0)
+        w.sidebar.select({"view": "recent_imported"}, emit=True)
+        names = [x["name"] for x in w.local_assets()]
+        self.assertIn("Rec A", names)
+        self.assertNotIn("Rec B", names)
+        w.sidebar.select({"view": "recent_downloaded"}, emit=True)
+        self.assertEqual([x["name"] for x in w.local_assets()][:2], ["Rec B", "Rec A"])        # b was added after a
 
     def test_asset_that_leaves_the_scene_goes_back_to_import(self):
         w = self.win

@@ -80,6 +80,8 @@ class Database:
         for col in ("provider", "provider_id"):
             if col not in cols:
                 self._conn.execute(f"ALTER TABLE assets ADD COLUMN {col} TEXT")
+        if "imported_at" not in cols:                 # when the asset last reached Houdini (the "Recently imported" list)
+            self._conn.execute("ALTER TABLE assets ADD COLUMN imported_at REAL")
         self._conn.execute("CREATE INDEX IF NOT EXISTS idx_assets_provider ON assets(provider, provider_id)")
 
     def get_asset_by_provider(self, provider: str, provider_id: str) -> dict | None:
@@ -102,7 +104,9 @@ class Database:
     def upsert_asset(self, uid: str, name: str, origin: str, **fields: Any) -> int:
         meta = fields.pop("meta", None)
         allowed = {"fab_listing", "listing_url", "publisher", "asset_type", "license", "local_path",
-                   "state", "import_status", "content_hash", "size_bytes", "provider", "provider_id"}
+                   "state", "import_status", "content_hash", "size_bytes", "provider", "provider_id", "imported_at"}
+        if fields.get("import_status") == "imported" and "imported_at" not in fields:
+            fields["imported_at"] = time.time()
         bad = set(fields) - allowed
         if bad:
             raise ValueError(f"unknown asset fields: {sorted(bad)}")
