@@ -74,6 +74,20 @@ EMPTY = {
 }
 
 
+class _ErrorToSignal(logging.Handler):
+    """Forwards ERROR records (from any thread) to the GUI as a signal, for the status bar's "last error"."""
+
+    def __init__(self, signal):
+        super().__init__(level=logging.ERROR)
+        self._signal = signal
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self._signal.emit(record.getMessage().splitlines()[0] if record.getMessage() else record.name)
+        except RuntimeError:                              # the window is gone
+            pass
+
+
 class _LauncherBridge(QObject):
     received = Signal(list)
 
@@ -89,6 +103,7 @@ class _Qt(QObject):
     browser = Signal(dict)
     scene = Signal(str, dict, dict)
     validated = Signal(dict)
+    error = Signal(str)
 
 
 def _live(fn):
@@ -307,8 +322,22 @@ class MainWindow(QMainWindow):
         self.diag_btn.clicked.connect(self.show_diagnostics)
         self.sb_activity = QPushButton("Activity", objectName="flat")
         self.sb_activity.clicked.connect(lambda: self.bottom.show_tab(1, expand=True))
+        self.sb_error = QPushButton("", objectName="flat")             # the last logged error; click opens the log
+        self.sb_error.setVisible(False)
+        self.sb_error.clicked.connect(self.show_diagnostics)
+        self._qt.error.connect(self._show_last_error)
+        self._err_handler = _ErrorToSignal(self._qt.error)
+        logging.getLogger("fabbridge").addHandler(self._err_handler)
+        logging.getLogger("fabbridge_houdini").addHandler(self._err_handler)
+        sb.addPermanentWidget(self.sb_error)
         sb.addPermanentWidget(self.sb_activity)
         sb.addPermanentWidget(self.diag_btn)
+
+    def _show_last_error(self, text: str) -> None:
+        short = text if len(text) <= 70 else text[:67] + "…"
+        self.sb_error.setText(f"⚠ {short}")
+        self.sb_error.setToolTip(f"{text}\n\nClick to open Diagnostics and the log.")
+        self.sb_error.setVisible(True)
 
     @staticmethod
     def _dot(color: str) -> str:
@@ -456,6 +485,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, e):
         self._closed = True
+        for name in ("fabbridge", "fabbridge_houdini"):
+            logging.getLogger(name).removeHandler(self._err_handler)
         self._status_timer.stop()
         try:
             self.manager.shutdown(wait=False)

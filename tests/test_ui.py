@@ -1053,6 +1053,15 @@ class ShortcutsAndCopyActions(Pump, unittest.TestCase):
         cls.win.close()
         cls.tmp.cleanup()
 
+    def test_last_error_appears_in_the_status_bar(self):
+        import logging
+        w = self.win
+        w.show()
+        logging.getLogger("fabbridge.test").error("disk exploded: details follow\nline two")
+        self.pump(lambda: w.sb_error.isVisible())
+        self.assertIn("disk exploded", w.sb_error.text())
+        self.assertNotIn("line two", w.sb_error.text())
+
     def test_show_filter_hides_without_losing_cards(self):
         w = self.win
         w.sidebar.select({"view": "library"}, emit=True)

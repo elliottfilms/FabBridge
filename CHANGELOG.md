@@ -108,3 +108,9 @@ Each feature is one commit; "Test by hand" says how to check it.
 - Not covered: biome/region (no provider sends it), and "in this scene" follows the Import status that the scene tracking maintains.
 - Test by hand: in My Library set Show to *Downloaded* and then *In this scene*; set Resolution to 4K on Poly Haven Discover.
 - Automated: `tests/test_view_filter.py`, `tests/test_ui.py` `ShortcutsAndCopyActions.test_show_filter_...`.
+
+### Status bar: last error
+- The status bar already showed connection, queue/activity and library size on disk. New: the **last logged error** (from FabBridge or the Houdini side)
+  appears as a warning button; click it to open Diagnostics and the log.
+- Test by hand: cause a failure (e.g. import an asset whose files were moved): a "⚠ ..." button appears at the bottom right; click it.
+- Automated: `tests/test_ui.py` `ShortcutsAndCopyActions.test_last_error_...`.
