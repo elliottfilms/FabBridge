@@ -708,6 +708,7 @@ class HoudiniWiringTests(Pump, unittest.TestCase):
 
         def handler(m):                                   # the scene unit always travels with an import; tests look at the rest
             self.last_unit = (m.get("options") or {}).pop("scene_meters_per_unit", None)
+            (m.get("options") or {}).pop("library_root", None)           # also always sent (lets Houdini recognise library files)
             return inner(m)
         c = BridgeClient(lambda: {"id": sid, "name": "Houdini T", "hip": "x.hip", "houdini": "21", "pid": 1},
                          handler, port=self.win.houdini.port, token_dir=self.ctx.settings.config_dir,
