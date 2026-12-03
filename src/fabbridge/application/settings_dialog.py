@@ -293,6 +293,11 @@ class SettingsDialog(QDialog):
         for label, val in (("Metres (Houdini default)", "m"), ("Centimetres", "cm"), ("Millimetres", "mm"), ("Feet", "ft"), ("Inches", "in")):
             self.scene_units.addItem(label, val)
         self.scene_units.setCurrentIndex(max(0, self.scene_units.findData(self.s.scene_units)))
+        self.cs_edits = {}
+        for logical, label in (("srgb_texture", "Colour maps"), ("Raw", "Data maps"), ("lin_rec709", "Linear colour maps")):
+            e = QLineEdit(self.s.colorspace_map.get(logical, ""))
+            e.setPlaceholderText("automatic (from $OCIO)")
+            self.cs_edits[logical] = e
         self.merge_batch = QCheckBox()
         self.merge_batch.setChecked(self.s.merge_batch)
         self.track_scene = QCheckBox()
@@ -300,6 +305,9 @@ class SettingsDialog(QDialog):
         self.watch, row = self._folder_row(self.s.watch_dir)
         return self._stack(self._card([("Import into Houdini automatically", "Send a finished download straight to the connected Houdini.", self.auto_imp),
                                        ("Scene units", "Imports are scaled to this unit using the file's own units (USD metersPerUnit; FBX/OBJ are centimetres).", self.scene_units),
+                                       ("Colour space: colour maps", "OCIO name for base colour/emissive. Empty = found in the $OCIO config automatically.", self.cs_edits["srgb_texture"]),
+                                       ("Colour space: data maps", "OCIO name for roughness, normal, AO, displacement, opacity, metalness.", self.cs_edits["Raw"]),
+                                       ("Colour space: linear colour", "OCIO name for linear EXR/HDR colour maps.", self.cs_edits["lin_rec709"]),
                                        ("Merge batch imports", "Import selected connects the new Solaris nodes to one Merge LOP (they are always one undo step).", self.merge_batch),
                                        ("Track scene state", "The Import button returns when you delete an imported asset's nodes in Houdini.", self.track_scene),
                                        ("Delete downloaded zips after import", "Removes the .zip from your Downloads folder once the asset is in the library.", self.del_zip),
@@ -404,6 +412,7 @@ class SettingsDialog(QDialog):
         s.auto_import_after_download = self.auto_imp.isChecked()
         s.track_scene_state = self.track_scene.isChecked()
         s.merge_batch = self.merge_batch.isChecked()
+        s.colorspace_map = {k: e.text().strip() for k, e in self.cs_edits.items() if e.text().strip()}
         s.scene_units = self.scene_units.currentData() or "m"
         s.delete_archives_after_import = self.del_zip.isChecked()
         s.watch_dir = self.watch.text().strip() or s.watch_dir

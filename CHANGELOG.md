@@ -75,3 +75,14 @@ Each feature is one commit; "Test by hand" says how to check it.
 - Test by hand: import a Megaplant/Quixel USD: a 2 m tree is about 2 m tall in a metre scene; set Scene units to centimetres in
   Settings and import again: no scaling is applied and the message does not say "scaled".
 - Automated: `tests/hython/test_units.py`.
+
+### Colour management (OCIO)
+- New `fabbridge_houdini/ocio.py`: the three logical spaces (colour maps = sRGB texture, data maps = Raw, linear EXR/HDR colour) are resolved
+  to names the active `$OCIO` config really has (names and aliases, case-insensitive), so ACES 1.x, the studio config and Houdini's own
+  ACES 2.0 configs all work. Settings has a mapping table (three fields) that overrides this; if the config has no match the logical name is
+  used and a warning is logged. If `$OCIO` is not set the import message says so (Houdini's built-in names are used then, as before).
+  Colour maps stay `srgb_texture`-class and data maps stay raw, so roughness/normal/AO/displacement/opacity/metalness are never transformed.
+- Verified against Houdini 22's shipped `cg-config` and `houdini-config` (ACES 2.0): all three resolve.
+- Test by hand: set `OCIO` to your studio ACES config, import a Quixel asset with textures, open the Material Library: base colour images use
+  your sRGB-texture name and roughness/normal use your raw name; unset `OCIO` and import again: the message warns about `$OCIO`.
+- Automated: `tests/test_ocio.py`.

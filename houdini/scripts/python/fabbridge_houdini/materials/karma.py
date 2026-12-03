@@ -10,7 +10,12 @@ A future ``arnold.py`` / ``redshift.py`` would consume the same spec.
 """
 from __future__ import annotations
 
+import logging
+
+from .. import ocio
 from .spec import MaterialSpec
+
+log = logging.getLogger("fabbridge_houdini")
 
 DEFAULT_DISPLACEMENT_SCALE = 0.01   # scene units; the real physical height is not known from the files
 DISPLACEMENT_MIDPOINT = 0.5         # height maps are authored around mid-grey
@@ -38,13 +43,19 @@ def emit_material(ml, spec: MaterialSpec, options: dict | None = None) -> dict:
         return node
 
     surf = mk("mtlxstandard_surface", n)
+    ocio_names = ocio.available()
+    warned: list = []
     packed_cache: dict[str, object] = {}
 
     def image(tag: str, ch):
         node = mk("mtlximage", f"{n}_{tag}")
         _set(node, "signature", ch.signature)
         _set(node, "file", ch.file.replace("\\", "/"))
-        _set(node, "filecolorspace", ch.colorspace)   # srgb_texture for colour, Raw for data (never guessed)
+        cs, note = ocio.resolve(ch.colorspace, options, ocio_names)   # srgb_texture for colour, Raw for data, named by the OCIO config
+        if note and note not in warned:
+            warned.append(note)
+            log.warning("%s", note)
+        _set(node, "filecolorspace", cs)
         return node
 
     def source(role: str):

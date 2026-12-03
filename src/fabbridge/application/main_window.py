@@ -1458,6 +1458,8 @@ class MainWindow(QMainWindow):
             return False, "asset not found"
         options = dict(options)
         options["scene_meters_per_unit"] = SCENE_UNITS.get(self.ctx.settings.scene_units, 1.0)
+        if self.ctx.settings.colorspace_map:
+            options["colorspace_map"] = dict(self.ctx.settings.colorspace_map)
         inv = a["meta"].get("inventory") or {}
         if not inv.get("meshes"):
             options["target"] = "hdri" if inv.get("hdris") and not inv.get("textures") else "component"

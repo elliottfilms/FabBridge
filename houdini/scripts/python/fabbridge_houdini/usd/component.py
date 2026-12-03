@@ -108,6 +108,11 @@ def plan_component(asset: dict, options: dict | None = None) -> ComponentPlan:
     specs = next((sp for tag, sp in variants if tag == default_mtl), variants[0][1] if variants else [])
     if not specs and textures:
         notes.append("no texture could be assigned a role")
+    if specs:
+        from .. import ocio
+        w = ocio.warning(options)
+        if w:
+            notes.append(w)
     for s in specs:
         notes += [f"{s.name}: {n}" for n in s.notes]
         notes += [f"{s.name}: {u}" for u in s.unused]
