@@ -4,6 +4,7 @@
     <memberTool name="fabbridge_launch"/>
     <memberTool name="fabbridge_connect"/>
     <memberTool name="fabbridge_disconnect"/>
+    <memberTool name="fabbridge_collect"/>
   </toolshelf>
 
   <tool name="fabbridge_launch" label="FabBridge" icon="FABBRIDGE_launch">
@@ -39,6 +40,22 @@ if hou.isUIAvailable():
     <helpText><![CDATA[Disconnect this Houdini session from FabBridge.]]></helpText>
     <script scriptType="python"><![CDATA[from fabbridge_houdini import session
 session.disconnect()
+]]></script>
+  </tool>
+
+  <tool name="fabbridge_collect" label="Collect assets" icon="BUTTONS_save">
+    <helpText><![CDATA[Copy every FabBridge asset file this scene uses next to the hip file ($HIP/fabbridge_assets) and repath the nodes, so the scene can be handed over or sent to the farm.]]></helpText>
+    <script scriptType="python"><![CDATA[import hou
+from fabbridge_houdini import collect
+
+plan = collect.collect(dry_run=True)
+if not plan["ok"]:
+    hou.ui.displayMessage(plan["message"], title="FabBridge", severity=hou.severityType.Warning)
+elif not plan["files"]:
+    hou.ui.displayMessage("No FabBridge library files to collect in this scene.", title="FabBridge")
+elif hou.ui.displayMessage(plan["message"] + "\n\nContinue? (one undo step)", buttons=("Collect", "Cancel"), default_choice=1, close_choice=1, title="FabBridge") == 0:
+    res = collect.collect()
+    hou.ui.displayMessage(res["message"], title="FabBridge")
 ]]></script>
   </tool>
 </shelfDocument>

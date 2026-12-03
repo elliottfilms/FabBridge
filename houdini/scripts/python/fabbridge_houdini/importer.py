@@ -180,6 +180,8 @@ def run_import(asset: dict, options: dict | None = None) -> dict:
                 n = hou.node(path)
                 if n is not None:
                     scene_state.tag(n, str(asset["uid"]), options)
+                    if (options or {}).get("library_root"):
+                        n.setUserData("fabbridge_library_root", str(options["library_root"]))
         except Exception:                                           # tracking must never turn a good import into a failure
             log.debug("could not tag the imported nodes", exc_info=True)
     return result

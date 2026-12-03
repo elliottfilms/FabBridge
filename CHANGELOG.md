@@ -125,3 +125,12 @@ Each feature is one commit; "Test by hand" says how to check it.
 - Test by hand: set the mode to environment variable, import a textured asset, open an image node in the Material Library: the file reads
   `$QUIXEL_LIB/...`; set `QUIXEL_LIB` on another machine pointing at the same library and open the hip file there.
 - Automated: `tests/hython/test_paths.py`.
+
+### Collect / localise
+- New shelf tool **Collect assets** (`fabbridge_houdini.collect.collect()`): asks first (shows how many files and MB), then copies every library file used by
+  FabBridge nodes to `$HIP/fabbridge_assets/<same layout as the library>` and repaths those parameters to `$HIP/...`, as one undo step. USD files are copied
+  with their folder (components keep textures beside them), UDIM tiles are all copied, identical existing copies are reused, only FabBridge-created nodes
+  are touched, locked or animated parameters are left alone and reported. The scene must be saved first. Needs scenes imported with this version
+  (nodes remember the library root); older scenes: `collect.collect(root="<library path>")` in the Python shell.
+- Test by hand: save a scene with a Quixel asset, press *Collect assets*, confirm; rename your library folder and reopen the hip: textures still load.
+- Automated: `tests/hython/test_collect.py`.
