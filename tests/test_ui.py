@@ -681,6 +681,7 @@ class DownloadFlowTests(Pump, unittest.TestCase):
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
 class HoudiniWiringTests(Pump, unittest.TestCase):
     """Window <-> Houdini bridge, using the real client thread but a stand-in for Houdini's importer."""
+    batches: list = []
 
     @classmethod
     def setUpClass(cls):
@@ -705,10 +706,18 @@ class HoudiniWiringTests(Pump, unittest.TestCase):
         sid = uuid.uuid4().hex
         c = BridgeClient(lambda: {"id": sid, "name": "Houdini T", "hip": "x.hip", "houdini": "21", "pid": 1},
                          handler, port=self.win.houdini.port, token_dir=self.ctx.settings.config_dir,
-                         ping_interval=0.2, backoff=(0.05, 0.2))
+                         ping_interval=0.2, backoff=(0.05, 0.2), handle_batch=self.fake_batch)
         self.addCleanup(c.stop)
         c.start()
         return c
+
+    @staticmethod
+    def fake_batch(items, merge, run_one, emit):         # the real one needs hou; Houdini-side behaviour is in tests/hython
+        self_calls = HoudiniWiringTests.batches
+        self_calls.append((len(items), merge))
+        for it in items:
+            emit(it, run_one(it))
+        return {}
 
     def select(self, name):
         w = self.win
@@ -864,9 +873,11 @@ class HoudiniWiringTests(Pump, unittest.TestCase):
             if c.title in names:
                 sm.select(w.browser.model.index(i), QItemSelectionModel.Select)
         self.assertEqual(len(w.browser.selected_cards()), 3)
+        HoudiniWiringTests.batches.clear()
         w.import_selected()
         self.pump(lambda: len(got) == 3)
         self.assertEqual(set(got), names)
+        self.assertEqual(HoudiniWiringTests.batches, [(3, True)])      # ONE batch message, merge on by default
         self.pump(lambda: w.activity.counts()["done"] >= 3)
 
     def test_advanced_options_are_sent_only_when_changed(self):

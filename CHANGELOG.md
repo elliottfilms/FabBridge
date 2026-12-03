@@ -1,0 +1,45 @@
+# Changelog
+
+## Unreleased (after 0.2.3)
+
+Each item is one commit. "Test by hand" lists what to click in a real Houdini; the automated tests are named too.
+
+### Issue 2: Quixel library showed "no assets"
+- The Quixel/Megascans section filters on the seller and publisher as well as the provider, shows counts next to every sidebar
+  section, and has **Rescan library** (re-checks that downloaded files still exist and re-reads the library).
+- Test by hand: open *My Assets > Quixel* with downloaded Megascans in the library: they are listed and the count matches;
+  move one asset's folder away, press *Rescan library*, it moves to *Missing Files*; move it back, rescan, it returns.
+- Automated: `tests/test_ui.py` `QuixelLibraryView`.
+
+### Issue 6: assets with the same name collided
+- Every import is keyed by the asset id: node `fab_<name>_<id>`, USD prim `/assets/<safe_name>_<id>`, unique node names,
+  and the display name is stored only as the attribute `quixel:displayName`. Importing the same asset a second time makes a new instance.
+- Test by hand: import two different assets that share a name (e.g. two "Rock"), then import one of them again: three separate
+  nodes, no prim is overwritten.
+- Automated: `tests/hython/test_names.py`.
+
+### Issue 5: Import button came back wrongly / never after deleting in Solaris
+- The Houdini side keeps `{asset id: node paths}` and attaches a *BeingDeleted* callback to exactly those nodes (no polling),
+  rescans only the children of /stage and /obj on hip load/clear/merge, and tells the app. The Import button returns when the
+  asset has no nodes left (and no other connected Houdini has it). Setting: *Track scene state* (on by default).
+- Test by hand: import an asset, delete its node in Solaris: the button becomes *Import* within a moment; undo the delete
+  (Ctrl+Z) and import again; open a different hip file: all assets go back to *Import*.
+- Automated: `tests/hython/test_scene_state.py`, `tests/test_ui.py` `ImportButtonFollowsTheScene`.
+
+### Issue 1: one quality dialog for a batch of downloads
+- Right-click > *Download N selected* asks for quality once (with a per-asset override), picks the nearest lower quality when an
+  asset lacks it (flagged in the summary), reuses the choice next time, and ends with a downloaded / skipped / failed summary.
+  Fab assets pick their option through the extension without extra prompts.
+- Test by hand: select 3-4 assets from different providers, *Download N selected*, choose 2K; one asset that only offers 4K+ must
+  say so in the summary; cancel the batch mid-way and check that unfinished assets are reported as cancelled.
+- Automated: `tests/test_batch.py`, `tests/test_browser_downloads.py`, `tests/test_ui.py` `BatchDownloadFlow`.
+
+### Issue 3: multi-select import in one undo step
+- Right-click > *Import selected (N) into Houdini* sends ONE request. Houdini imports every asset inside a single
+  `hou.undos.group("Import Quixel assets")`, so one Ctrl+Z removes the batch; the new Solaris nodes are laid out in a row and,
+  by default, connected to one Merge LOP (`quixel_assets`, display/render flags set). Setting: *Merge batch imports*.
+  A failing asset is reported on its own and does not stop the others; assets that are not downloaded are skipped and listed.
+- Test by hand: select 3 downloaded assets, *Import selected*: one Merge LOP with 3 inputs; Ctrl+Z once removes all of them;
+  include one undownloaded asset: it is listed as skipped; turn off *Merge batch imports*, import again: no Merge LOP.
+- Automated: `tests/hython/test_batch.py`, `tests/test_bridge.py` (batch messages), `tests/test_ui.py` `HoudiniWiringTests`.
+- Not done: queueing undownloaded assets to download-then-import automatically (they are skipped with a message instead).

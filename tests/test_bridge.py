@@ -133,6 +133,33 @@ class ServerClientTests(BridgeBase):
         with self.assertRaises(BridgeError):
             self.server.send_import("nope", {"name": "x"})
 
+    def test_batch_is_one_message_and_each_asset_gets_its_own_result(self):
+        calls = []
+
+        def fake_batch(items, merge, run_one, emit):          # stands in for batch.run_batch (needs hou)
+            calls.append((len(items), merge))
+            for it in items:
+                emit(it, run_one(it))
+            return {}
+        c = self.client(handle_batch=fake_batch)
+        self.assertTrue(wait_for(lambda: c.status == CONNECTED))
+        hold = []
+        jobs = [self.server.send_import("Houdini A", {"name": n}, {"target": "component"}, asset_id=i, hold=hold)
+                for i, n in enumerate(("Rock", "Tree", "Fern"))]
+        self.assertEqual(c.received, [])                       # held: nothing is sent one by one
+        self.server.send_batch("Houdini A", hold, merge=True)
+        self.assertTrue(wait_for(lambda: all(self.server.job(j.id).state == "done" for j in jobs)))
+        self.assertEqual(calls, [(3, True)])
+        self.assertEqual([m["asset"]["name"] for m in c.received], ["Rock", "Tree", "Fern"])
+
+    def test_batch_to_a_gone_session_fails_every_job(self):
+        c = self.client()
+        self.assertTrue(wait_for(lambda: c.status == CONNECTED))
+        hold = []
+        jobs = [self.server.send_import("Houdini A", {"name": "x"}, hold=hold) for _ in range(2)]
+        self.server.send_batch("nope", hold)
+        self.assertTrue(all(self.server.job(j.id).state == "failed" for j in jobs))
+
     def test_failed_import_reported_and_connection_survives(self):
         def boom(msg):
             raise RuntimeError("kaboom")

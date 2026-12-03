@@ -174,8 +174,23 @@ class HoudiniBridgeServer:
         with self._lock:
             return self._jobs.get(job_id)
 
+    def send_batch(self, session_id: str, items: list[dict], merge: bool = True) -> None:
+        """Send the held import messages (from ``send_import(hold=...)``) as ONE request: Houdini imports them inside a single
+        undo group, merges the new LOP nodes by default and answers each asset with its own ``import_result``."""
+        with self._lock:
+            sess = self._sessions.get(session_id)
+        try:
+            if sess is None:
+                raise BridgeError("That Houdini session is no longer connected.")
+            self._send(sess, {"type": "import_batch", "items": items, "merge": bool(merge)})
+        except (OSError, P.ProtocolError, BridgeError) as exc:
+            for it in items:
+                job = self.job(str(it.get("job_id")))
+                if job and job.state not in ("done", "failed"):
+                    self._finish(job, "failed", f"Could not send to Houdini: {exc}")
+
     def send_import(self, session_id: str, asset: dict, options: dict | None = None,
-                    asset_id: int | None = None, request_id: str | None = None) -> Job:
+                    asset_id: int | None = None, request_id: str | None = None, hold: list | None = None) -> Job:
         with self._lock:
             sess = self._sessions.get(session_id)
             if sess is None:
@@ -187,8 +202,12 @@ class HoudiniBridgeServer:
         # result must not be overwritten by a late "sent".
         job.state = "sent"
         self._notify(job)
+        msg = {"type": "import", "job_id": job.id, "asset": asset, "options": options or {}}
+        if hold is not None:                                  # part of a batch: the caller sends them together
+            hold.append(msg)
+            return job
         try:
-            self._send(sess, {"type": "import", "job_id": job.id, "asset": asset, "options": options or {}})
+            self._send(sess, msg)
         except (OSError, P.ProtocolError) as exc:
             self._finish(job, "failed", f"Could not send to Houdini: {exc}")
         return job

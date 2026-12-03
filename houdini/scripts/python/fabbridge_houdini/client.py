@@ -27,8 +27,9 @@ class BridgeClient:
                  host: str = "127.0.0.1", port: int | None = None, token_dir: str | None = None,
                  on_status: Callable[[str, str], None] | None = None,
                  ping_interval: float = 10.0, backoff: tuple[float, float] = (1.0, 15.0),
-                 on_connect: Callable[[], None] | None = None):
+                 on_connect: Callable[[], None] | None = None, handle_batch: Callable | None = None):
         self.session_info = session_info
+        self.handle_batch = handle_batch              # (items, merge, run_one, emit) -> dict; default: batch.run_batch (needs hou)
         self.handle_import = handle_import
         self.run_on_main = run_on_main or (lambda fn: fn())
         self.host, self.token_dir = host, token_dir
@@ -167,6 +168,8 @@ class BridgeClient:
                     m = self._recv(sock, reader, 1.0)
                     if m and m["type"] == "import":
                         self._do_import(sock, m)
+                    elif m and m["type"] == "import_batch":
+                        self._do_batch(sock, m)
             finally:
                 beat_stop.set()
         finally:
@@ -206,6 +209,27 @@ class BridgeClient:
         except Exception:
             return ""
 
+    def _do_batch(self, sock, m: dict) -> None:
+        """Several imports as one undo step (see ``batch.run_batch``); each asset's result is sent as soon as it is done."""
+        items = [i for i in (m.get("items") or []) if isinstance(i, dict)]
+
+        def emit(item, result):                     # runs on Houdini's main thread; the socket send is thread-safe
+            item["_answered"] = True
+            self._send(sock, self._reply(item.get("job_id"), result))
+
+        def work():
+            fn = self.handle_batch
+            if fn is None:
+                from .batch import run_batch as fn
+            return fn(items, bool(m.get("merge", True)), self.handle_import, emit)
+        try:
+            self.run_on_main(work)
+        except Exception as exc:
+            log.exception("batch import failed")
+            for item in items:                      # whatever was not answered yet is reported as failed
+                if not item.get("_answered"):
+                    self._send(sock, self._reply(item.get("job_id"), {"ok": False, "message": f"Batch import crashed: {exc}"}))
+
     def _do_import(self, sock, m: dict) -> None:
         job_id = m.get("job_id")
         try:
@@ -213,6 +237,10 @@ class BridgeClient:
         except Exception as exc:                # an import must never kill the connection
             log.exception("import failed")
             result = {"ok": False, "message": f"Import crashed: {exc}", "nodes": []}
+        self._send(sock, self._reply(job_id, result))
+
+    @staticmethod
+    def _reply(job_id, result: dict) -> dict:
         reply = {"type": "import_result", "job_id": job_id, "ok": bool(result.get("ok")),
                  "message": str(result.get("message", "")), "nodes": list(result.get("nodes", []))}
         for extra in ("usd", "gallery"):                       # optional: where the component was written / catalog item
@@ -220,4 +248,4 @@ class BridgeClient:
                 reply[extra] = str(result[extra])
         if isinstance(result.get("diagnostics"), dict):
             reply["diagnostics"] = result["diagnostics"]
-        self._send(sock, reply)
+        return reply

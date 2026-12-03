@@ -1124,7 +1124,7 @@ class MainWindow(QMainWindow):
         menu.addAction("Reveal in library").triggered.connect(lambda: self._reveal_asset(self._asset_for(card)))
         menu.actions()[-1].setEnabled(bool(card.local_id))
         sid = self.info.session_combo.currentData()
-        imp = menu.addAction(f"Import {len(local_ids)} into Houdini" if len(local_ids) > 1 else "Import into Houdini")
+        imp = menu.addAction(f"Import selected ({len(local_ids)}) into Houdini" if len(local_ids) > 1 else "Import into Houdini")
         imp.setEnabled(bool(local_ids and sid))
         imp.triggered.connect(self.import_selected)
         menu.exec(pos)
@@ -1433,7 +1433,7 @@ class MainWindow(QMainWindow):
         self.info.set_sessions(sessions)
         self._update_status()
 
-    def _send_to_houdini(self, asset_id: int, session_id: str, options: dict) -> tuple[bool, str]:
+    def _send_to_houdini(self, asset_id: int, session_id: str, options: dict, hold: list | None = None) -> tuple[bool, str]:
         """One import request, start to finish. Every step is recorded (Diagnostics > import log) and only Houdini's
         reply can mark the import as done. Returns (accepted, reason-if-not)."""
         a = self.ctx.db.get_asset(asset_id)
@@ -1474,7 +1474,7 @@ class MainWindow(QMainWindow):
         previous = a["import_status"]
         self._set_import_status(asset_id, "importing")
         try:
-            job = self.houdini.send_import(session_id, payload, options, asset_id, request_id=rec.request_id)
+            job = self.houdini.send_import(session_id, payload, options, asset_id, request_id=rec.request_id, hold=hold)
         except (ValueError, BridgeError) as exc:
             self._set_import_status(asset_id, previous)
             return refuse("sent to Houdini", str(exc))
@@ -1508,20 +1508,37 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Sending “{a['name']}” to Houdini…")
 
     def import_selected(self) -> None:
-        ids = [c.local_id for c in self.browser.selected_cards() if c.local_id]
+        """Import every selected asset in ONE step: one undo group in Houdini (Ctrl+Z removes the whole batch) and, for Solaris
+        assets, one Merge LOP. Assets that are not downloaded yet are skipped and listed; download them (right-click >
+        Download N selected) and import again."""
+        cards = self.browser.selected_cards()
+        ids = [c.local_id for c in cards if c.local_id]
         sid = self.info.session_combo.currentData()
-        if not ids or not sid:
+        if not sid:
+            QMessageBox.information(self, "Import selected", "No Houdini session is connected.")
+            return
+        not_downloaded = [c.title for c in cards if not c.local_id]
+        if not ids:
+            if not_downloaded:
+                QMessageBox.information(self, "Import selected", "None of the selected assets is downloaded yet.\n"
+                                        "Right-click > Download N selected first.")
             return
         options = self.info.import_options()
-        sent, skipped = 0, []
+        hold: list = []
+        skipped = [f"{t}: not downloaded yet" for t in not_downloaded]
+        sent = 0
         for aid in ids:
-            ok, why = self._send_to_houdini(aid, sid, options)
+            ok, why = self._send_to_houdini(aid, sid, options, hold=hold)
             if ok:
                 sent += 1
             else:
                 a = self.ctx.db.get_asset(aid)
                 skipped.append(f"{a['name'] if a else aid}: {why}")
-        self.statusBar().showMessage(f"Sent {sent} of {len(ids)} asset(s) to Houdini" + (f"; {len(skipped)} skipped" if skipped else ""), 8000)
+        if hold:
+            self.houdini.send_batch(sid, hold, merge=bool(self.ctx.settings.merge_batch))
+            log.info("Batch of %d import(s) sent to Houdini (merge=%s)", len(hold), self.ctx.settings.merge_batch)
+        self.statusBar().showMessage(f"Sent {sent} of {len(cards)} asset(s) to Houdini as one batch"
+                                     + (f"; {len(skipped)} skipped" if skipped else ""), 8000)
         if skipped:
             QMessageBox.information(self, "Some assets were not sent", "\n".join(skipped))
 
