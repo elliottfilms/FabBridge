@@ -410,6 +410,20 @@ class InstallerSpecTests(unittest.TestCase):
             got = install_package.find_prefs("22.0", home=home, platform="win32", env={"HOUDINI_USER_PREF_DIR": str(real)})
             self.assertEqual(got, real)
 
+    def test_reinstall_from_a_new_folder_updates_our_own_old_package(self):
+        with tempfile.TemporaryDirectory() as d:
+            prefs = Path(d) / "houdini22.0"
+            (prefs / "packages").mkdir(parents=True)
+            old = {"env": [{"FABBRIDGE_HOUDINI": "/old/FabBridge-RedHat-Linux/houdini"}], "path": "$FABBRIDGE_HOUDINI"}
+            f = prefs / "packages" / "fabbridge.json"
+            f.write_text(json.dumps(old))
+            self.assertEqual(install_package.main([str(prefs)]), 0)            # no --force needed: it is our own file
+            env = {k: v for e in json.loads(f.read_text())["env"] for k, v in e.items()}
+            self.assertNotIn("/old/", env["FABBRIDGE_HOUDINI"])
+            self.assertIn("FABBRIDGE_APP", env)
+            f.write_text(json.dumps({"env": [{"SOMETHING_ELSE": "x"}]}))
+            self.assertEqual(install_package.main([str(prefs)]), 3)            # someone else's file is still protected
+
     def test_path_with_spaces_installs(self):
         with tempfile.TemporaryDirectory() as d:
             prefs = Path(d) / "my docs" / "houdini22.0"

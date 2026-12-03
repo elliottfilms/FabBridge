@@ -29,6 +29,18 @@ def package_json(root: Path = ROOT, app: Path | None = None) -> dict:
             "path": "$FABBRIDGE_HOUDINI"}
 
 
+def is_fabbridge_package(d) -> bool:
+    """Our own file from an earlier install (any location): it may be updated in place. Anything else is never overwritten."""
+    return isinstance(d, dict) and bool(fabbridge_dir(d))
+
+
+def fabbridge_dir(d) -> str:
+    for e in (d.get("env") or []) if isinstance(d, dict) else []:
+        if isinstance(e, dict) and "FABBRIDGE_HOUDINI" in e:
+            return str(e["FABBRIDGE_HOUDINI"])
+    return ""
+
+
 KNOWN_VERSIONS = ("20.5", "21.0", "21.5", "22.0")
 
 
@@ -164,9 +176,16 @@ def main(argv=None) -> int:
         print(f"removed {target}")
         return 0
     content = package_json(app=Path(a.app).resolve() if a.app else None)
-    if target.exists() and json.loads(target.read_text(encoding="utf-8")) != content and not a.force:
-        print(f"error: {target} exists and differs; use --force to overwrite", file=sys.stderr)
-        return 3
+    if target.exists() and not a.force:
+        try:
+            existing = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            existing = None
+        if existing != content and not is_fabbridge_package(existing):
+            print(f"error: {target} exists, is not a FabBridge package and differs; use --force to overwrite", file=sys.stderr)
+            return 3
+        if existing != content:
+            print(f"updating {target} (it pointed at {fabbridge_dir(existing)})")
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(content, indent=2), encoding="utf-8")
     print(f"wrote {target}")
