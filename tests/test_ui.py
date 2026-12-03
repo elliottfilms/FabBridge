@@ -966,3 +966,43 @@ class QuixelLibraryView(unittest.TestCase):
             import time as _t; _t.sleep(0.02)
         rows = {a["name"]: a["state"] for a in self.ctx.db.search_assets()}
         self.assertEqual(rows["Fern"], "missing")          # these test assets have no files on disk
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+class ImportButtonFollowsTheScene(unittest.TestCase):
+    """Issue 5: deleting an imported asset's nodes in Houdini turns its button back to Import."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.app, cls.ctx, cls.win, *_ = make_window(Path(cls.tmp.name), houdini_port=0)
+        Pump.app = cls.app
+        cls.id = cls.ctx.db.upsert_asset("fab:scene-test", "Scene Rock", "fab", provider="fab", provider_id="scene-test",
+                                         state="downloaded", import_status="imported")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.win.close()
+        cls.tmp.cleanup()
+
+    def status(self):
+        return self.ctx.db.get_asset(self.id)["import_status"]
+
+    def test_asset_that_leaves_the_scene_goes_back_to_import(self):
+        w = self.win
+        w._scene_state("s1", {"fab:scene-test": 1}, {})
+        self.assertEqual(self.status(), "none")
+
+    def test_other_assets_and_the_off_switch_are_respected(self):
+        w = self.win
+        self.ctx.db.upsert_asset("fab:scene-test", "Scene Rock", "fab", import_status="imported")
+        w._scene_state("s1", {"fab:scene-test": 2}, {"fab:scene-test": 1})          # one instance left: still imported
+        self.assertEqual(self.status(), "imported")
+        w._scene_state("s1", {"fab:other": 1}, {})                                    # an unrelated asset left
+        self.assertEqual(self.status(), "imported")
+        self.ctx.settings.track_scene_state = False
+        try:
+            w._scene_state("s1", {"fab:scene-test": 1}, {})
+            self.assertEqual(self.status(), "imported")
+        finally:
+            self.ctx.settings.track_scene_state = True

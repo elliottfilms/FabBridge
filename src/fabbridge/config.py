@@ -60,6 +60,7 @@ class Settings:
     # Application updates (documentation/product-plan.md): where releases are published and how often to look.
     update_source: str = "elliottfilms/FabBridge"              # https URL of the FabBridge manifest or a GitHub Releases API list; empty = not configured
     update_channel: str = "stable"          # stable | beta
+    track_scene_state: bool = True               # the Import button returns when the imported nodes are deleted in Houdini
     update_check_on_startup: bool = True
     # Preferred Fab download choice, used to preselect (never to download without asking): "" = FabBridge's own Houdini-aware pick
     default_fab_quality: str = ""           # high | medium | low | raw | ""

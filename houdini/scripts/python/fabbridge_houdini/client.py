@@ -26,7 +26,8 @@ class BridgeClient:
                  run_on_main: Callable[[Callable, ], object] | None = None,
                  host: str = "127.0.0.1", port: int | None = None, token_dir: str | None = None,
                  on_status: Callable[[str, str], None] | None = None,
-                 ping_interval: float = 10.0, backoff: tuple[float, float] = (1.0, 15.0)):
+                 ping_interval: float = 10.0, backoff: tuple[float, float] = (1.0, 15.0),
+                 on_connect: Callable[[], None] | None = None):
         self.session_info = session_info
         self.handle_import = handle_import
         self.run_on_main = run_on_main or (lambda fn: fn())
@@ -35,6 +36,7 @@ class BridgeClient:
         self.port = port or P.DEFAULT_PORT
         self._activate = False                        # send "activate" as soon as (and whenever) we are connected
         self.on_status = on_status or (lambda s, m: None)
+        self.on_connect = on_connect or (lambda: None)
         self.ping_interval, self.backoff = ping_interval, backoff
         self.status, self.message = DISCONNECTED, ""
         self._stop = threading.Event()
@@ -142,6 +144,10 @@ class BridgeClient:
             self._set(CONNECTED, "Connected to FabBridge")
             if self._activate:
                 self._send(sock, {"type": "activate"})
+            try:
+                self.on_connect()                              # e.g. tell the app which assets are already in this scene
+            except Exception:
+                log.debug("on_connect callback failed", exc_info=True)
             # Heartbeats come from their own thread: an import runs on Houdini's main thread and can take far longer
             # than the server's heartbeat timeout. Without this the server dropped the session mid-import and
             # reported the job as failed while Houdini carried on and finished it.
@@ -182,6 +188,17 @@ class BridgeClient:
                 self._send(s, {"type": "raise" if raise_window else "activate"})
             except OSError:
                 pass
+
+    def send_event(self, msg: dict) -> bool:
+        """Best-effort one-way message to the app (any thread). False when not connected."""
+        s = self._sock
+        if s is None or self.status != CONNECTED:
+            return False
+        try:
+            self._send(s, msg)
+            return True
+        except OSError:
+            return False
 
     def _hip(self) -> str:
         try:

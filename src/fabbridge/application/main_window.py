@@ -80,6 +80,7 @@ class _Qt(QObject):
     dl_error = Signal(str, str)
     raise_window = Signal()
     browser = Signal(dict)
+    scene = Signal(str, dict, dict)
 
 
 def _live(fn):
@@ -418,12 +419,14 @@ class MainWindow(QMainWindow):
         if not getattr(self, "_houdini_wired", False):
             self._qt.sessions.connect(self._houdini_sessions)
             self._qt.job.connect(self._houdini_job)
+            self._qt.scene.connect(self._scene_state)
             self._houdini_wired = True
         try:
             self.houdini = HoudiniBridgeServer(
                 s.houdini_port, ensure_token(s.config_dir),
                 on_sessions=lambda ss: self._qt.sessions.emit(ss), on_job=lambda j: self._qt.job.emit(_snapshot(j)),
-                on_raise=lambda: self._qt.raise_window.emit(), on_browser=lambda m: self._qt.browser.emit(m))
+                on_raise=lambda: self._qt.raise_window.emit(), on_browser=lambda m: self._qt.browser.emit(m),
+                on_scene=lambda sid, before, after: self._qt.scene.emit(sid, dict(before), dict(after)))
             # The preferred port may be taken (another program, a second FabBridge): fall back to the next ones and
             # publish whichever we got in bridge.json, which is where the Houdini side looks.
             self.houdini.port = self.houdini.start_on_any_port(s.houdini_port)
@@ -1400,6 +1403,23 @@ class MainWindow(QMainWindow):
                 self._refresh_info_if_current(key)
             except Exception:
                 log.exception("Could not refresh the interface after an import status change")
+
+    @_live
+    def _scene_state(self, session_id: str, before: dict, after: dict) -> None:
+        """A Houdini session says which of our assets are in its scene. An asset that was there and is gone now (its nodes were
+        deleted, or a different scene was loaded) goes back to 'Import', unless another session still has it."""
+        if not self.ctx.settings.track_scene_state:
+            return
+        gone = set(before) - set(after)
+        if not gone:
+            return
+        elsewhere = self.houdini.assets_elsewhere(session_id) if self.houdini else set()      # other open Houdini sessions
+        for uid in gone - elsewhere:
+            a = self.ctx.db.get_asset_by_uid(uid)
+            if a and a["import_status"] == "imported":
+                self._set_import_status(a["id"], "none")
+                self._in_houdini.discard(a["id"])
+                log.info("“%s” is no longer in the Houdini scene: back to Import", a["name"])
 
     @_live
     def _houdini_job(self, job) -> None:

@@ -9,9 +9,12 @@ MaterialX. Textures are listed in the result message but deliberately not applie
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass, field
+
+log = logging.getLogger("fabbridge_houdini")
 
 # format -> reader node used to load it
 READERS = {"obj": "file", "fbx": "file", "usd": "file", "usda": "file", "usdc": "file", "usdz": "file",
@@ -159,7 +162,23 @@ def _hou_path(p: str) -> str:
 
 
 def run_import(asset: dict, options: dict | None = None) -> dict:
-    """Execute an import inside Houdini. Returns {'ok', 'message', 'nodes'}. Main thread only."""
+    """Execute an import inside Houdini. Returns {'ok', 'message', 'nodes'}. Main thread only.
+    The nodes it created are tagged with the asset id, so the app learns when the asset leaves the scene."""
+    result = _run_import(asset, options)
+    if result.get("ok") and asset.get("uid"):
+        try:
+            import hou
+            from . import scene_state
+            for path in result.get("nodes") or []:
+                n = hou.node(path)
+                if n is not None:
+                    scene_state.tag(n, str(asset["uid"]), options)
+        except Exception:                                           # tracking must never turn a good import into a failure
+            log.debug("could not tag the imported nodes", exc_info=True)
+    return result
+
+
+def _run_import(asset: dict, options: dict | None = None) -> dict:
     if (options or {}).get("target") == "hdri" or (asset.get("hdris") and not asset.get("meshes")
                                                     and not asset.get("textures")):   # environment map -> dome light
         from .usd.hdri import run_hdri

@@ -90,6 +90,30 @@ class AutoConnectTests(unittest.TestCase):
         self.addCleanup(c.stop)
         return c
 
+    def test_scene_state_reaches_the_app_with_before_and_after(self):
+        events = []
+        srv = HoudiniBridgeServer(0, self.token, heartbeat_timeout=5, on_scene=lambda sid, before, after: events.append((before, after)))
+        P.write_endpoint(srv.start_on_any_port(0), self.dir.name)
+        self.addCleanup(srv.stop)
+        c = self.client()
+        c.start()
+        self.assertTrue(wait_for(lambda: c.status == CONNECTED and srv.sessions()))
+        self.assertTrue(c.send_event({"type": "scene_state", "assets": {"fab:a": 1, "fab:b": 2}}))
+        self.assertTrue(wait_for(lambda: len(events) == 1))
+        self.assertEqual(events[0], ({}, {"fab:a": 1, "fab:b": 2}))
+        c.send_event({"type": "scene_state", "assets": {"fab:b": 2, "bad": "x", "neg": -1}})        # junk values are dropped
+        self.assertTrue(wait_for(lambda: len(events) == 2))
+        self.assertEqual(events[1], ({"fab:a": 1, "fab:b": 2}, {"fab:b": 2}))
+
+    def test_on_connect_runs_after_every_connection(self):
+        calls = []
+        srv = self.server()
+        c = BridgeClient(info(), lambda m: {"ok": True, "message": "", "nodes": []}, token_dir=self.dir.name,
+                         ping_interval=0.2, backoff=(0.05, 0.2), on_connect=lambda: calls.append(1))
+        self.addCleanup(c.stop)
+        c.start()
+        self.assertTrue(wait_for(lambda: calls))
+
     def test_client_finds_the_port_from_the_endpoint_file(self):
         srv = self.server()
         c = self.client()                                          # no port given

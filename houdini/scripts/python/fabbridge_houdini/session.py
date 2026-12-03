@@ -96,9 +96,28 @@ def connect(port: int | None = None, run_on_main=None, token_dir: str | None = N
             env = os.environ.get("FABBRIDGE_PORT")
             port = port or (int(env) if env else None)
             _client = BridgeClient(_info, _handle, run_on_main or _run_on_main, port=port, token_dir=token_dir,
-                                   on_status=lambda s, m: _emit(), **kw)
+                                   on_status=lambda s, m: _emit(), on_connect=_publish_scene, **kw)
+            _start_scene_tracking(_client)
         _client.start()
         return _client
+
+
+def _publish_scene() -> None:
+    from . import scene_state
+    c = _client
+    if c is not None:
+        c.send_event({"type": "scene_state", "assets": scene_state.snapshot()})
+
+
+def _start_scene_tracking(client) -> None:
+    """Remember which imported assets are in this scene (callbacks on exactly those nodes; see scene_state)."""
+    try:
+        from . import scene_state
+        scene_state.set_publisher(client.send_event)
+        scene_state.start()
+    except Exception:
+        import logging
+        logging.getLogger("fabbridge_houdini").debug("scene tracking unavailable", exc_info=True)
 
 
 def activate(raise_window: bool = False) -> None:
@@ -113,6 +132,11 @@ def disconnect() -> None:
         c, _client = _client, None
     if c:
         c.stop()
+    try:
+        from . import scene_state
+        scene_state.shutdown()                       # no callback may outlive the connection
+    except Exception:
+        pass
     _emit()
 
 

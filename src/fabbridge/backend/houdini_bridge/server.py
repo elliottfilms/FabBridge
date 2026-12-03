@@ -36,6 +36,7 @@ class Session:
     last_seen: float = field(default_factory=time.time)
     role: str = "houdini"            # "houdini" | "browser" (the Chrome extension, through its native-messaging host)
     browser: str = ""                # for role "browser": "chrome" | "edge" | ..., as the extension reports itself
+    assets: dict = field(default_factory=dict)      # asset id -> node count, as this session last reported its scene
     active_at: float = 0.0          # when the user last said "this is the Houdini I am working in" (shelf click)
     conn: socket.socket | None = field(default=None, repr=False)
     send_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
@@ -64,7 +65,9 @@ class HoudiniBridgeServer:
                  on_job: Callable[[Job], None] | None = None, heartbeat_timeout: float = 30.0,
                  handshake_timeout: float = 5.0, host: str = "127.0.0.1", job_timeout: float = 900.0,
                  on_raise: Callable[[], None] | None = None,
-                 on_browser: Callable[[dict], None] | None = None):
+                 on_browser: Callable[[dict], None] | None = None,
+                 on_scene: Callable[[str, dict, dict], None] | None = None):
+        self.on_scene = on_scene or (lambda sid, before, after: None)
         self.on_browser = on_browser or (lambda m: None)
         self._browsers: dict[str, Session] = {}
         self.job_timeout = job_timeout
@@ -161,6 +164,11 @@ class HoudiniBridgeServer:
     def sessions(self) -> list[dict]:
         with self._lock:
             return [s.public() for s in sorted(self._sessions.values(), key=lambda s: s.connected_at)]
+
+    def assets_elsewhere(self, session_id: str) -> set:
+        """Asset ids that the OTHER connected Houdini sessions report as present in their scenes."""
+        with self._lock:
+            return {k for s in self._sessions.values() if s.id != session_id for k in s.assets}
 
     def job(self, job_id: str) -> Job | None:
         with self._lock:
@@ -384,6 +392,18 @@ class HoudiniBridgeServer:
                 self.on_raise()
             except Exception:
                 log.exception("raise callback failed")
+        elif t == "scene_state":                   # which imported assets are in this Houdini scene right now
+            raw = m.get("assets")
+            new = {}
+            if isinstance(raw, dict):
+                for k, v in list(raw.items())[:5000]:
+                    if isinstance(k, str) and len(k) <= 300 and isinstance(v, int) and v > 0:
+                        new[k] = v
+            before, sess.assets = sess.assets, new
+            try:
+                self.on_scene(sess.id, before, new)
+            except Exception:
+                log.exception("scene callback failed")
         elif t == "import_result":
             with self._lock:
                 job = self._jobs.get(str(m.get("job_id")))
