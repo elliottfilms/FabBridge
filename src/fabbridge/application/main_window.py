@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QPoint, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
+from PySide6.QtGui import QDesktopServices, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox, QPushButton,
                                QSplitter, QVBoxLayout, QWidget)
 
@@ -246,6 +246,11 @@ class MainWindow(QMainWindow):
         self.info.auto_import_toggled.connect(self._auto_import_toggled)
         QShortcut(QKeySequence("Ctrl+F"), self, activated=lambda: (self.topbar.search.setFocus(), self.topbar.search.selectAll()))
         QShortcut(QKeySequence("F5"), self, activated=self.refresh)
+        # Enter (import / open) is the grid's own; these act on the current card and stay out of the way while typing
+        QShortcut(QKeySequence("Ctrl+D"), self, activated=self._shortcut_download)
+        QShortcut(QKeySequence("F"), self, activated=lambda: self._shortcut_card(self.toggle_favourite))
+        QShortcut(QKeySequence("Delete"), self, activated=lambda: self._shortcut_card(
+            lambda c: c.local_id and self.delete_asset(c.local_id)))
 
         # ---- initial state
         self.topbar.slider.setValue(s.thumb_size)
@@ -1069,6 +1074,41 @@ class MainWindow(QMainWindow):
         else:
             self._selection_changed([card])
 
+    def _typing(self) -> bool:
+        from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit, QPlainTextEdit, QTextEdit
+        return isinstance(QApplication.focusWidget(), (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox))
+
+    def _shortcut_card(self, fn) -> None:
+        card = self.browser.current_card()
+        if card is not None and not self._typing():
+            fn(card)
+
+    def _shortcut_download(self) -> None:
+        """Ctrl+D: press the Download button of the current asset (so the chosen quality / format applies)."""
+        card = self.browser.current_card()
+        if card is None:
+            return
+        btn = self.info.download_btn
+        if btn.isEnabled() and btn.isVisible():
+            btn.click()
+        else:
+            self.statusBar().showMessage("Nothing to download for this asset (already downloaded, or choose a format first)", 4000)
+
+    def _usd_path_of(self, asset: dict) -> str:
+        """The USD an asset has: a component Houdini wrote for it, else its own USD file ('' if none)."""
+        meta = asset.get("meta") or {}
+        for c in reversed(meta.get("components") or []):
+            return str(c)
+        root = Path(asset.get("local_path") or "") / "source"
+        for m in (meta.get("inventory") or {}).get("meshes", []):
+            if str(m.get("format", "")).lower() in ("usd", "usdc", "usda", "usdz"):
+                return str(root / m["file"])
+        return ""
+
+    def _copy(self, text: str, what: str) -> None:
+        QGuiApplication.clipboard().setText(text)
+        self.statusBar().showMessage(f"Copied {what}: {text}", 5000)
+
     def toggle_favourite(self, card: Card) -> None:
         on = card.key not in self._favs
         (self._favs.add if on else self._favs.discard)(card.key)
@@ -1134,8 +1174,16 @@ class MainWindow(QMainWindow):
         menu.addAction("Open source listing").triggered.connect(lambda: self._open_source(card))
         if card.provider_asset and card.provider_asset.extra.get("seller_id"):
             menu.addAction("More from this publisher").triggered.connect(lambda: self._publisher_filter(card))
-        menu.addAction("Reveal in library").triggered.connect(lambda: self._reveal_asset(self._asset_for(card)))
+        menu.addAction("Open folder").triggered.connect(lambda: self._reveal_asset(self._asset_for(card)))
+        menu.actions()[-1].setText("Open folder")
         menu.actions()[-1].setEnabled(bool(card.local_id))
+        asset = self._asset_for(card) if card.local_id else None
+        cid = menu.addAction("Copy asset ID")
+        cid.triggered.connect(lambda: self._copy((asset or {}).get("uid") or card.key, "asset ID"))
+        usd = self._usd_path_of(asset) if asset else ""
+        cu = menu.addAction("Copy USD path")
+        cu.setEnabled(bool(usd))
+        cu.triggered.connect(lambda: self._copy(usd.replace("\\", "/"), "USD path"))
         sid = self.info.session_combo.currentData()
         imp = menu.addAction(f"Import selected ({len(local_ids)}) into Houdini" if len(local_ids) > 1 else "Import into Houdini")
         imp.setEnabled(bool(local_ids and sid))

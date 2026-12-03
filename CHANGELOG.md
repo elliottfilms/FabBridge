@@ -86,3 +86,11 @@ Each feature is one commit; "Test by hand" says how to check it.
 - Test by hand: set `OCIO` to your studio ACES config, import a Quixel asset with textures, open the Material Library: base colour images use
   your sRGB-texture name and roughness/normal use your raw name; unset `OCIO` and import again: the message warns about `$OCIO`.
 - Automated: `tests/test_ocio.py`.
+
+### Shortcuts and right-click copy actions
+- Right-click: **Copy asset ID**, **Copy USD path** (the component Houdini wrote, else the asset's own USD), **Open folder** (was "Reveal in library").
+  Keyboard: Enter = import/open (already), **Ctrl+D** = download the current asset with the chosen quality, **F** = favourite, **Delete** = remove
+  (asks first: remove from library only / delete files), Ctrl+F = search (already). F and Delete are ignored while a text box has focus.
+- Test by hand: click an asset, press F (heart toggles), click the search box and type "f" (nothing toggles); press Delete on a downloaded asset
+  (confirmation appears); right-click > Copy asset ID and paste somewhere.
+- Automated: `tests/test_ui.py` `ShortcutsAndCopyActions`.

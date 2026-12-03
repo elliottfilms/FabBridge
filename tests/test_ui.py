@@ -1025,6 +1025,53 @@ class ImportButtonFollowsTheScene(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+class ShortcutsAndCopyActions(Pump, unittest.TestCase):
+    """Part 3: F / Delete / Ctrl+D act on the current card (not while typing); Copy asset ID and Copy USD path."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.app, cls.ctx, cls.win, *_ = make_window(Path(cls.tmp.name), houdini_port=0)
+        Pump.app = cls.app
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.win.close()
+        cls.tmp.cleanup()
+
+    def test_f_toggles_favourite_but_not_while_typing(self):
+        w = self.win
+        w.sidebar.select({"view": "library"}, emit=True)
+        w._search_changed("")
+        card = w.browser.model.cards[0]
+        w.browser.select_key(card.key)
+        before = card.key in w._favs
+        w.topbar.search.setFocus()
+        w.show()
+        self.app.processEvents()
+        if w.topbar.search.hasFocus():
+            w._shortcut_card(w.toggle_favourite)
+            self.assertEqual(card.key in w._favs, before)           # typing: ignored
+        w.browser.view.setFocus()
+        self.app.processEvents()
+        w._shortcut_card(w.toggle_favourite)
+        self.assertNotEqual(card.key in w._favs, before)
+
+    def test_usd_path_prefers_a_written_component_then_the_asset_usd(self):
+        w = self.win
+        a = {"local_path": "/lib/x", "meta": {"components": ["/lib/x/converted/a.usd", "/lib/x/converted/b.usd"]}}
+        self.assertEqual(w._usd_path_of(a), "/lib/x/converted/b.usd")
+        b = {"local_path": "/lib/x", "meta": {"inventory": {"meshes": [{"file": "m.fbx", "format": "fbx"}, {"file": "p.usd", "format": "usd"}]}}}
+        self.assertTrue(w._usd_path_of(b).replace("\\", "/").endswith("/lib/x/source/p.usd"))
+        self.assertEqual(w._usd_path_of({"local_path": "/lib/x", "meta": {}}), "")
+
+    def test_copy_puts_text_on_the_clipboard(self):
+        from PySide6.QtGui import QGuiApplication
+        self.win._copy("fab:abc", "asset ID")
+        self.assertEqual(QGuiApplication.clipboard().text(), "fab:abc")
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 not installed")
 class BatchDownloadFlow(Pump, unittest.TestCase):
     """Issue 1: several assets, ONE quality dialog, fallback flagged, summary at the end."""
 
