@@ -58,7 +58,7 @@ Each item is one commit. "Test by hand" lists what to click in a real Houdini; t
   unconfirmed and no speculative repair (re-rooting materials, rebuilding MaterialX from textures, opacity/translucency) was shipped.
   Only a real report tells which of those applies.
 
-## Part 3 (quality of life), in progress
+## 0.2.5 (Part 3: quality of life, first batch)
 Each feature is one commit; "Test by hand" says how to check it.
 
 ### Fuzzy search
