@@ -1,0 +1,545 @@
+﻿{
+    "ArmChair_01":  {
+                        "date_published":  1585605600,
+                        "name":  "Arm Chair 01",
+                        "categories":  [
+                                           "furniture",
+                                           "seating"
+                                       ],
+                        "type":  2,
+                        "tags":  [
+                                     "gothic",
+                                     "vintage",
+                                     "chair",
+                                     "furniture",
+                                     "victorian",
+                                     "couch",
+                                     "wood",
+                                     "varnished",
+                                     "classic"
+                                 ],
+                        "authors":  {
+                                        "Kirill Sannikov":  "All"
+                                    },
+                        "sponsors":  [
+                                         "66627515",
+                                         "4047949"
+                                     ],
+                        "max_resolution":  [
+                                               4096,
+                                               4096
+                                           ],
+                        "polycount":  5626,
+                        "texel_density":  1972.3631956341671,
+                        "dimensions":  [
+                                           848.4309017658234,
+                                           765.7602727413177,
+                                           1065.087635157397
+                                       ],
+                        "files_hash":  "8a04a102d4a1e1a480bc4288384d4a2dfd649608",
+                        "description":  "Free (CC0) vintage Victorian armchair 3D model - varnished carved wood frame, upholstered seat; gothic/classic styling ideal for interiors, period scenes, and renders.",
+                        "category_id":  "11261ec6-df2b-5150-9904-684d2558070d",
+                        "category":  "Furniture/Seating/Chairs",
+                        "attributes":  {
+                                           "condition":  [
+                                                             "worn"
+                                                         ],
+                                           "material":  [
+                                                            "wood",
+                                                            "fabric"
+                                                        ]
+                                       },
+                        "img_version":  "abbc4732",
+                        "download_count":  33392,
+                        "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/ArmChair_01.png?width=256\u0026height=256\u0026format=webp\u0026v=abbc4732"
+                    },
+    "BarberShopChair_01":  {
+                               "date_published":  1585605600,
+                               "sponsors":  [
+                                                "44302755"
+                                            ],
+                               "name":  "Barber Shop Chair 01",
+                               "categories":  [
+                                                  "furniture",
+                                                  "seating"
+                                              ],
+                               "type":  2,
+                               "tags":  [
+                                            "chair",
+                                            "vintage",
+                                            "wood",
+                                            "leather",
+                                            "fancy",
+                                            "upholstery",
+                                            "barber",
+                                            "salon"
+                                        ],
+                               "authors":  {
+                                               "Fernando Quinn":  "All"
+                                           },
+                               "max_resolution":  [
+                                                      8192,
+                                                      8192
+                                                  ],
+                               "polycount":  4280,
+                               "texel_density":  3344.6078905459185,
+                               "dimensions":  [
+                                                  756.5155327320099,
+                                                  1327.9063999652863,
+                                                  1489.0052630568675
+                                              ],
+                               "files_hash":  "f111fa76f5ccc8748e6f665ad8eca21b8e2a4001",
+                               "description":  "Free (CC0) vintage barber shop chair model with detailed wood, tufted leather upholstery and brass fittings - perfect for salon scenes, interiors, games, and archviz",
+                               "category_id":  "11261ec6-df2b-5150-9904-684d2558070d",
+                               "category":  "Furniture/Seating/Chairs",
+                               "attributes":  {
+                                                  "condition":  [
+                                                                    "worn"
+                                                                ],
+                                                  "material":  [
+                                                                   "leather",
+                                                                   "wood",
+                                                                   "brass"
+                                                               ]
+                                              },
+                               "img_version":  "5ed6c0ec",
+                               "download_count":  20706,
+                               "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/BarberShopChair_01.png?width=256\u0026height=256\u0026format=webp\u0026v=5ed6c0ec"
+                           },
+    "Barrel_01":  {
+                      "type":  2,
+                      "date_published":  1585605600,
+                      "name":  "Barrel_01",
+                      "categories":  [
+                                         "industrial",
+                                         "containers"
+                                     ],
+                      "authors":  {
+                                      "Jorge Camacho":  "All"
+                                  },
+                      "sponsors":  [
+                                       "3267566",
+                                       "11167855",
+                                       "11109006"
+                                   ],
+                      "max_resolution":  [
+                                             8192,
+                                             8192
+                                         ],
+                      "polycount":  2682,
+                      "texel_density":  4804.410195602988,
+                      "dimensions":  [
+                                         563.0351305007935,
+                                         563.0352199077606,
+                                         880.0000050105155
+                                     ],
+                      "files_hash":  "45ce352c4416845813a00e478950b500796b0a60",
+                      "tags":  [
+                                   "barrel",
+                                   "oil",
+                                   "explosive",
+                                   "radioactive",
+                                   "metal",
+                                   "red barrel",
+                                   "oil barrel",
+                                   "drums",
+                                   "fuel barrel",
+                                   "explosive barrel",
+                                   "industrial"
+                               ],
+                      "description":  "Free worn red metal oil drum with explosive hazard marking - realistic, scratched, rusty industrial barrel ideal for games, VFX, and environment scenes.",
+                      "category_id":  "0348a0e9-773f-5146-9dd0-0d34cbdfee62",
+                      "category":  "Containers \u0026 Storage/Barrels \u0026 Drums/Metal Drums",
+                      "attributes":  {
+                                         "condition":  [
+                                                           "rusted"
+                                                       ],
+                                         "material":  [
+                                                          "metal"
+                                                      ]
+                                     },
+                      "img_version":  "29e315a9",
+                      "download_count":  61380,
+                      "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/Barrel_01.png?width=256\u0026height=256\u0026format=webp\u0026v=29e315a9"
+                  },
+    "Barrel_02":  {
+                      "date_published":  1585605600,
+                      "sponsors":  [
+                                       "14328003"
+                                   ],
+                      "name":  "Barrel 02",
+                      "type":  2,
+                      "authors":  {
+                                      "Jorge Camacho":  "All"
+                                  },
+                      "categories":  [
+                                         "industrial",
+                                         "containers",
+                                         "collection: the_shed"
+                                     ],
+                      "tags":  [
+                                   "barrel",
+                                   "water",
+                                   "plastic",
+                                   "garage",
+                                   "warehouse",
+                                   "industrial",
+                                   "storage",
+                                   "drums",
+                                   "cylindrical"
+                               ],
+                      "max_resolution":  [
+                                             8192,
+                                             8192
+                                         ],
+                      "polycount":  2688,
+                      "texel_density":  4542.641532188116,
+                      "dimensions":  [
+                                         488.17557096481323,
+                                         484.6164435148239,
+                                         879.9999924376607
+                                     ],
+                      "files_hash":  "354f0b9ffcebf4f331533ef183b3eb2fc37ab69e",
+                      "description":  "Free plastic barrel model: realistic blue industrial drum with subtle wear and detailed lid. Cylindrical storage prop for warehouses, garages, VFX, games, archviz.",
+                      "category_id":  "abbbcae0-26f2-5426-b9df-f7b17b140db8",
+                      "category":  "Containers \u0026 Storage/Barrels \u0026 Drums/Plastic Drums",
+                      "collections":  [
+                                          "the_shed"
+                                      ],
+                      "attributes":  {
+                                         "condition":  [
+                                                           "worn"
+                                                       ],
+                                         "material":  [
+                                                          "plastic"
+                                                      ]
+                                     },
+                      "img_version":  "d5a1c3f6",
+                      "download_count":  27641,
+                      "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/Barrel_02.png?width=256\u0026height=256\u0026format=webp\u0026v=d5a1c3f6"
+                  },
+    "Camera_01":  {
+                      "date_published":  1585605600,
+                      "tmwarn":  true,
+                      "sponsors":  [
+                                       "33031620",
+                                       "42579608"
+                                   ],
+                      "name":  "Camera 01",
+                      "categories":  [
+                                         "props",
+                                         "electronics"
+                                     ],
+                      "type":  2,
+                      "tags":  [
+                                   "vintage",
+                                   "camera",
+                                   "antique",
+                                   "ornate",
+                                   "photography",
+                                   "photography",
+                                   "retro",
+                                   "lens",
+                                   "classic",
+                                   "classic",
+                                   "analog"
+                               ],
+                      "authors":  {
+                                      "Rajil Jose Macatangay":  "All"
+                                  },
+                      "max_resolution":  [
+                                             8192,
+                                             8192
+                                         ],
+                      "polycount":  26987,
+                      "texel_density":  36131.85050741761,
+                      "dimensions":  [
+                                         213.90153467655182,
+                                         262.82382383942604,
+                                         77.84665003418922
+                                     ],
+                      "files_hash":  "6db4d73f8b708eb87597df841c1f6e9beea70778",
+                      "description":  "Free vintage rangefinder camera model with ornate wear, leather strap and detailed lens - high-res prop for retro scenes, stills, animations, and product shots.",
+                      "category_id":  "93cfab29-74f0-5c21-b81e-ba8b02bfbbc9",
+                      "category":  "Electronics \u0026 Appliances/Audio \u0026 Video/Cameras",
+                      "attributes":  {
+                                         "condition":  [
+                                                           "worn"
+                                                       ],
+                                         "material":  [
+                                                          "metal",
+                                                          "leather",
+                                                          "glass"
+                                                      ]
+                                     },
+                      "img_version":  "534c7d69",
+                      "download_count":  115109,
+                      "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/Camera_01.png?width=256\u0026height=256\u0026format=webp\u0026v=534c7d69"
+                  },
+    "CashRegister_01":  {
+                            "date_published":  1585605600,
+                            "name":  "Cash Register 01",
+                            "categories":  [
+                                               "appliances",
+                                               "props"
+                                           ],
+                            "type":  2,
+                            "tags":  [
+                                         "commercial",
+                                         "store",
+                                         "vintage",
+                                         "cash",
+                                         "transaction",
+                                         "register",
+                                         "money",
+                                         "sales",
+                                         "convenience store",
+                                         "cashier",
+                                         "retail",
+                                         "business"
+                                     ],
+                            "authors":  {
+                                            "Joe Seabuhr":  "All"
+                                        },
+                            "sponsors":  [
+                                             "42579608",
+                                             "297038"
+                                         ],
+                            "max_resolution":  [
+                                                   8192,
+                                                   8192
+                                               ],
+                            "polycount":  9927,
+                            "texel_density":  5156.575013122558,
+                            "dimensions":  [
+                                               600.4907041788101,
+                                               624.2051124572754,
+                                               621.3557496666908
+                                           ],
+                            "files_hash":  "a28caf40c20cabd1ee08e639d41982066d7340c6",
+                            "description":  "Free 8K vintage cash register model with worn cream finish, metal base and open coin drawer, featuring detailed keys, levers, decals, scratches \u0026 grime.",
+                            "category_id":  "136f0bfb-4dca-56bb-92b5-f3666e5bf8f5",
+                            "category":  "Electronics \u0026 Appliances/Devices \u0026 Instruments/Retail Machines",
+                            "attributes":  {
+                                               "condition":  [
+                                                                 "worn"
+                                                             ],
+                                               "material":  [
+                                                                "metal"
+                                                            ]
+                                           },
+                            "img_version":  "ce53a8fc",
+                            "download_count":  21101,
+                            "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/CashRegister_01.png?width=256\u0026height=256\u0026format=webp\u0026v=ce53a8fc"
+                        },
+    "Chandelier_01":  {
+                          "date_published":  1585605600,
+                          "sponsors":  [
+                                           "66627515"
+                                       ],
+                          "name":  "Chandelier 01",
+                          "categories":  [
+                                             "lighting",
+                                             "decorative"
+                                         ],
+                          "type":  2,
+                          "tags":  [
+                                       "lighting",
+                                       "ceiling",
+                                       "hanging",
+                                       "fixture",
+                                       "chandelier",
+                                       "ornate",
+                                       "vintage"
+                                   ],
+                          "authors":  {
+                                          "Kirill Sannikov":  "All"
+                                      },
+                          "max_resolution":  [
+                                                 4096,
+                                                 4096
+                                             ],
+                          "polycount":  26860,
+                          "texel_density":  48.18698572680034,
+                          "dimensions":  [
+                                             746.4556992053986,
+                                             815.5497610569,
+                                             798.2709443223541
+                                         ],
+                          "files_hash":  "4de97a301043c23293772a3f8d5498a088141ddf",
+                          "description":  "Free 4K model of an ornate vintage brass chandelier with six fabric shades, decorative beads and hanging ceiling mount, detailed for archviz and games.",
+                          "category_id":  "f0e24a22-b694-5cc0-8624-dd68b862c9ef",
+                          "category":  "Lighting/Ceiling/Chandeliers",
+                          "attributes":  {
+                                             "condition":  [
+                                                               "worn"
+                                                           ],
+                                             "material":  [
+                                                              "brass",
+                                                              "fabric"
+                                                          ]
+                                         },
+                          "img_version":  "6f35a661",
+                          "download_count":  35682,
+                          "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/Chandelier_01.png?width=256\u0026height=256\u0026format=webp\u0026v=6f35a661"
+                      },
+    "Chandelier_02":  {
+                          "date_published":  1585605600,
+                          "name":  "Chandelier 02",
+                          "categories":  [
+                                             "lighting"
+                                         ],
+                          "type":  2,
+                          "tags":  [
+                                       "lighting",
+                                       "ceiling",
+                                       "decorative",
+                                       "chandelier",
+                                       "elegant",
+                                       "hanging",
+                                       "ornate",
+                                       "vintage"
+                                   ],
+                          "authors":  {
+                                          "Kirill Sannikov":  "All"
+                                      },
+                          "max_resolution":  [
+                                                 4096,
+                                                 4096
+                                             ],
+                          "polycount":  21514,
+                          "texel_density":  5737.948210646185,
+                          "dimensions":  [
+                                             678.9563298225403,
+                                             619.0831661224365,
+                                             848.0727672576904
+                                         ],
+                          "files_hash":  "92f4825de2702b09d11b990655bdbd24ba504a09",
+                          "description":  "Free 4K model of an elegant vintage hanging ceiling chandelier, an ornate brass six-arm fixture with pleated fabric shades - ideal for classic interior scenes.",
+                          "category_id":  "f0e24a22-b694-5cc0-8624-dd68b862c9ef",
+                          "category":  "Lighting/Ceiling/Chandeliers",
+                          "attributes":  {
+                                             "condition":  [
+                                                               "worn"
+                                                           ],
+                                             "material":  [
+                                                              "brass",
+                                                              "fabric"
+                                                          ]
+                                         },
+                          "img_version":  "11d6c83e",
+                          "sponsors":  [
+                                           "26820710",
+                                           "20953239"
+                                       ],
+                          "download_count":  21738,
+                          "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/Chandelier_02.png?width=256\u0026height=256\u0026format=webp\u0026v=11d6c83e"
+                      },
+    "Chandelier_03":  {
+                          "date_published":  1585605600,
+                          "name":  "Chandelier 03",
+                          "categories":  [
+                                             "lighting",
+                                             "decorative"
+                                         ],
+                          "type":  2,
+                          "authors":  {
+                                          "Kirill Sannikov":  "All"
+                                      },
+                          "tags":  [
+                                       "lighting",
+                                       "ceiling",
+                                       "hanging",
+                                       "fixture",
+                                       "chandelier",
+                                       "ornate",
+                                       "decor",
+                                       "elegant"
+                                   ],
+                          "sponsors":  [
+                                           "20953239"
+                                       ],
+                          "max_resolution":  [
+                                                 4096,
+                                                 4096
+                                             ],
+                          "polycount":  29301,
+                          "texel_density":  5381.751396880296,
+                          "dimensions":  [
+                                             780.4270684719086,
+                                             785.4602336883545,
+                                             1040.6459806239354
+                                         ],
+                          "files_hash":  "69e7cbdf2f16db6a22efd043f6d584a58ee9a5f8",
+                          "description":  "Free 4K model of an ornate hanging chandelier: elegant brass fixture with crystal dishes and multiple candle-style bulbs, perfect for classic interiors.",
+                          "category_id":  "f0e24a22-b694-5cc0-8624-dd68b862c9ef",
+                          "category":  "Lighting/Ceiling/Chandeliers",
+                          "attributes":  {
+                                             "condition":  [
+                                                               "clean"
+                                                           ],
+                                             "material":  [
+                                                              "brass",
+                                                              "glass"
+                                                          ]
+                                         },
+                          "img_version":  "acd7de4e",
+                          "download_count":  38559,
+                          "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/Chandelier_03.png?width=256\u0026height=256\u0026format=webp\u0026v=acd7de4e"
+                      },
+    "CheeseBox_01":  {
+                         "date_published":  1585605600,
+                         "name":  "CheeseBox_01",
+                         "type":  2,
+                         "authors":  {
+                                         "Gabriel Radić":  "All"
+                                     },
+                         "categories":  [
+                                            "props",
+                                            "containers",
+                                            "collection: the_shed"
+                                        ],
+                         "tags":  [
+                                      "box",
+                                      "wood",
+                                      "storage",
+                                      "crate",
+                                      "wooden",
+                                      "vintage",
+                                      "farmhouse",
+                                      "aged",
+                                      "distressed",
+                                      "weathered",
+                                      "carpentry"
+                                  ],
+                         "max_resolution":  [
+                                                4096,
+                                                4096
+                                            ],
+                         "polycount":  884,
+                         "texel_density":  9632.370636084637,
+                         "dimensions":  [
+                                            240.39557576179504,
+                                            135.5806179344654,
+                                            92.68356184475124
+                                        ],
+                         "files_hash":  "2bbc42bb8b45c087b98a46d205691999e440daaa",
+                         "description":  "Free 4K model - weathered wooden cheese crate with dovetail joints, interior divider and distressed red stamp; aged, farmhouse-style finish.",
+                         "category_id":  "7db08e6b-4676-50ac-8387-ecec2d7ffeb2",
+                         "category":  "Containers \u0026 Storage/Boxes \u0026 Crates/Wooden Crates",
+                         "collections":  [
+                                             "the_shed"
+                                         ],
+                         "attributes":  {
+                                            "condition":  [
+                                                              "weathered"
+                                                          ],
+                                            "material":  [
+                                                             "wood"
+                                                         ]
+                                        },
+                         "img_version":  "4d5440f9",
+                         "download_count":  13968,
+                         "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/CheeseBox_01.png?width=256\u0026height=256\u0026format=webp\u0026v=4d5440f9"
+                     }
+}

@@ -1,0 +1,343 @@
+{
+ "assetFormats": [
+  {
+   "assetFormatType": {
+    "code": "fbx",
+    "extensions": [
+     "fbx"
+    ],
+    "icon": "cube",
+    "name": "FBX",
+    "groupName": "3D Exchange Formats"
+   },
+   "containsPack": false
+  },
+  {
+   "assetFormatType": {
+    "code": "converted-files",
+    "extensions": [
+     "gltf",
+     "glb",
+     "usdz"
+    ],
+    "icon": "cube",
+    "name": "Converted Files",
+    "groupName": null
+   },
+   "containsPack": false
+  },
+  {
+   "assetFormatType": {
+    "code": "z-brush",
+    "extensions": [
+     "zbp",
+     "ztl"
+    ],
+    "icon": "zbrush",
+    "name": "ZBrush",
+    "groupName": "3D DCC Formats"
+   },
+   "containsPack": false
+  },
+  {
+   "assetFormatType": {
+    "code": "additional-files",
+    "extensions": [
+     "zip"
+    ],
+    "icon": "file",
+    "name": "Additional files",
+    "groupName": "Other Formats"
+   },
+   "containsPack": false
+  },
+  {
+   "assetFormatType": {
+    "code": "gltf",
+    "extensions": [
+     "gltf"
+    ],
+    "icon": "cube",
+    "name": "GLTF",
+    "groupName": "3D Exchange Formats"
+   },
+   "containsPack": false
+  }
+ ],
+ "availableInEurope": true,
+ "averageRating": 0.0,
+ "category": {
+  "name": "Rocks & Stones",
+  "path": "nature-plants/rocks-stones",
+  "slug": "nature-plants--rocks-stones",
+  "uid": "6af99a0d-ca5b-4784-b0df-15a0a861c00a"
+ },
+ "changelogs": [
+  {
+   "content": "Initial release",
+   "publishedAt": "2024-10-12T09:13:01.149846Z",
+   "uid": "a54699fd-bcae-49a9-a41c-c09c562722f3"
+  },
+  {
+   "content": "No notes provided for this update.",
+   "publishedAt": "2026-11-06T14:20:57.249412Z",
+   "uid": "989d7881-1a62-458d-a858-77365e5256b7"
+  }
+ ],
+ "commentThreadStatus": null,
+ "createdAt": "2024-09-30T16:22:33.860666Z",
+ "description": "<p><strong>Texel density:</strong> 5692 px/m</p><p><strong>Physical size:</strong> 0.53m x 0.6m x 0.21m</p><p><strong>Mesh type:</strong> Open mesh</p><p><strong>Maps:</strong> Basecolor Displacement<em>(high tier only)</em> Gloss AO Bump Roughness Cavity Normal Specular</p> <p><span>Create high-quality 3D experiences and worlds with Quixel Megascans. Browse thousands of photorealistic assets and environments, including materials, 3D assets, plants, decals, and more available </span><a target=\"_blank\" href=\"https://www.fab.com/sellers/Quixel\" rel=\"noopener noreferrer nofollow\"><span><u>here</u></span></a><span> on Fab.</span></p><p></p><p><span>For any questions or support regarding Quixel content, please get in touch </span><a target=\"_blank\" href=\"https://support.fab.com/s/?ProductOrigin=1PC\" rel=\"noopener noreferrer nofollow\"><span><u>here</u></span></a><span>.</span></p>",
+ "externalUrl": null,
+ "faqs": [],
+ "firstPublishedAt": "2024-10-12T09:13:01.149846Z",
+ "hasPromotionalContent": false,
+ "isAiForbidden": false,
+ "isAiGenerated": false,
+ "isMature": false,
+ "isQuixelClaimable": true,
+ "licenses": [
+  {
+   "isCc": false,
+   "isCc0": false,
+   "group": "standard",
+   "listingLicenseId": "d149e51b-275c-470e-85c6-d69726e158ef",
+   "name": "Personal",
+   "offerId": "59808e797a764b14860308e79786e45a",
+   "priceTier": {
+    "currencyCode": "GBP",
+    "price": 0.0,
+    "priceTierId": "45da1a2f292a46c78dab0c98c5181e9a_USD_0_1701881379100",
+    "discountedPrice": null,
+    "discountType": null,
+    "discountSettings": null,
+    "discountStartDate": null,
+    "discountEndDate": null,
+    "lowestPriorPrice": null,
+    "effectiveDiscountPercentage": null
+   },
+   "slug": "personal",
+   "uid": "eec3bdd5-ba7a-45a8-b15d-67462b9630f6"
+  },
+  {
+   "isCc": false,
+   "isCc0": false,
+   "group": "standard",
+   "listingLicenseId": "8539b612-fbaf-4d31-ba9c-a88c6f61203e",
+   "name": "Professional",
+   "offerId": "3f71baeabfe84871bda0a68e1665f445",
+   "priceTier": {
+    "currencyCode": "GBP",
+    "price": 0.0,
+    "priceTierId": "45da1a2f292a46c78dab0c98c5181e9a_USD_0_1701881379100",
+    "discountedPrice": null,
+    "discountType": null,
+    "discountSettings": null,
+    "discountStartDate": null,
+    "discountEndDate": null,
+    "lowestPriorPrice": null,
+    "effectiveDiscountPercentage": null
+   },
+   "slug": "professional",
+   "uid": "eec3bdd5-ba7a-45a8-b15d-67462b9630f9"
+  }
+ ],
+ "listingType": "3d-model",
+ "medias": [
+  {
+   "images": [
+    {
+     "uid": "9230f1ee-a00d-4c0d-8243-b5e095c0c1da",
+     "width": 144,
+     "height": 81,
+     "size": 2309,
+     "url": "https://media.fab.com/image_previews/gallery_images/0d41b0e3-dbd0-4227-8903-25fc8ba77672/9230f1ee-a00d-4c0d-8243-b5e095c0c1da.jpg"
+    },
+    {
+     "uid": "4147813e-cdf3-4103-882c-9f9ae67172dc",
+     "width": 160,
+     "height": 90,
+     "size": 5619,
+     "url": "https://media.fab.com/image_previews/gallery_images/0d41b0e3-dbd0-4227-8903-25fc8ba77672/4147813e-cdf3-4103-882c-9f9ae67172dc.jpg"
+    },
+    {
+     "uid": "c50b082d-8890-4961-a617-ef472082bcdc",
+     "width": 320,
+     "height": 180,
+     "size": 17863,
+     "url": "https://media.fab.com/image_previews/gallery_images/0d41b0e3-dbd0-4227-8903-25fc8ba77672/c50b082d-8890-4961-a617-ef472082bcdc.jpg"
+    },
+    {
+     "uid": "2b9a632c-cf92-4462-b13d-e97ce32ffd1f",
+     "width": 640,
+     "height": 360,
+     "size": 64526,
+     "url": "https://media.fab.com/image_previews/gallery_images/0d41b0e3-dbd0-4227-8903-25fc8ba77672/2b9a632c-cf92-4462-b13d-e97ce32ffd1f.jpg"
+    },
+    {
+     "uid": "bf863eda-f9ea-4dcc-87fa-63c6a207811c",
+     "width": 960,
+     "height": 540,
+     "size": 137453,
+     "url": "https://media.fab.com/image_previews/gallery_images/0d41b0e3-dbd0-4227-8903-25fc8ba77672/bf863eda-f9ea-4dcc-87fa-63c6a207811c.jpg"
+    },
+    {
+     "uid": "1df7a100-fe07-44e5-9708-34891020fab0",
+     "width": 1280,
+     "height": 720,
+     "size": 229675,
+     "url": "https://media.fab.com/image_previews/gallery_images/0d41b0e3-dbd0-4227-8903-25fc8ba77672/1df7a100-fe07-44e5-9708-34891020fab0.jpg"
+    }
+   ],
+   "manifestDash": null,
+   "manifestHls": null,
+   "mediaUrl": "https://media.fab.com/image_previews/gallery_images/0d41b0e3-dbd0-4227-8903-25fc8ba77672/6eb6d38a-9206-4de0-9bb8-11a2b24d2a4a.jpeg",
+   "name": "6eb6d38a-9206-4de0-9bb8-11a2b24d2a4a.jpeg",
+   "position": 0,
+   "previewUid": "0d41b0e3-dbd0-4227-8903-25fc8ba77672",
+   "processingStatus": "succeeded",
+   "type": "image",
+   "uid": "9b579a68-c68b-4719-ab64-44bfb14180b9"
+  },
+  {
+   "images": [],
+   "manifestDash": null,
+   "manifestHls": null,
+   "mediaUrl": "https://www.fab.com/dope/30ccf398-195e-4135-a607-a7cb15de2d9b",
+   "name": "Model preview file (30ccf398-195e-4135-a607-a7cb15de2d9b)",
+   "position": 1,
+   "previewUid": "30ccf398-195e-4135-a607-a7cb15de2d9b",
+   "processingStatus": "succeeded",
+   "type": "model",
+   "uid": "231706c3-f71a-4fd2-8e0c-71f4bc1c934e"
+  }
+ ],
+ "productType": "3d-model",
+ "promotionRequestId": "187549a7-0b7d-4938-851b-7d87e89e3198",
+ "publishedAt": "2026-11-06T14:20:57.249412Z",
+ "ratings": {
+  "averageRating": 5.0,
+  "rating5": 1,
+  "rating4": 0,
+  "rating3": 0,
+  "rating2": 0,
+  "rating1": 0,
+  "rating5Percent": 100.0,
+  "rating4Percent": 0.0,
+  "rating3Percent": 0.0,
+  "rating2Percent": 0.0,
+  "rating1Percent": 0.0,
+  "total": 1
+ },
+ "reviewCount": 0,
+ "startingPrice": {
+  "currencyCode": "GBP",
+  "price": 0.0,
+  "priceTierId": "45da1a2f292a46c78dab0c98c5181e9a_USD_0_1701881379100",
+  "discountedPrice": null,
+  "discountType": null,
+  "discountSettings": null,
+  "discountStartDate": null,
+  "discountEndDate": null,
+  "lowestPriorPrice": null,
+  "effectiveDiscountPercentage": null
+ },
+ "tags": [
+  {
+   "name": "Rock",
+   "slug": "rock",
+   "uid": "3f071878-96ef-47c7-ac6e-3264a25fef81"
+  },
+  {
+   "name": "Dry",
+   "slug": "dry",
+   "uid": "57bdc10e-4b1d-405c-95ac-9acaf22d3618"
+  },
+  {
+   "name": "Sandstone",
+   "slug": "sandstone",
+   "uid": "a1604fda-ee5e-407d-be1e-7155e65bbfd0"
+  },
+  {
+   "name": "Sandy",
+   "slug": "sandy",
+   "uid": "aa2c3b92-0c67-4cfc-b978-925e057f3ea3"
+  },
+  {
+   "name": "Rough",
+   "slug": "rough",
+   "uid": "abd824a5-384f-43b7-8e90-b4a5207bb0b3"
+  }
+ ],
+ "thumbnails": [
+  {
+   "images": [
+    {
+     "uid": "d6f4a48b-8c85-45d4-b222-6b79a44e4c5d",
+     "width": 144,
+     "height": 81,
+     "size": 2309,
+     "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/d6f4a48b-8c85-45d4-b222-6b79a44e4c5d.jpg"
+    },
+    {
+     "uid": "fe431911-be81-482b-af73-93718e988aed",
+     "width": 160,
+     "height": 90,
+     "size": 5619,
+     "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/fe431911-be81-482b-af73-93718e988aed.jpg"
+    },
+    {
+     "uid": "ff800030-8c7c-4ccf-a74b-1be4a2a03954",
+     "width": 320,
+     "height": 180,
+     "size": 17863,
+     "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/ff800030-8c7c-4ccf-a74b-1be4a2a03954.jpg"
+    },
+    {
+     "uid": "a193958f-697f-4e8c-a026-3d7f3b67776c",
+     "width": 640,
+     "height": 360,
+     "size": 64526,
+     "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/a193958f-697f-4e8c-a026-3d7f3b67776c.jpg"
+    },
+    {
+     "uid": "1fea4682-b8b5-49e6-856b-6906b8bcee9a",
+     "width": 960,
+     "height": 540,
+     "size": 137453,
+     "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/1fea4682-b8b5-49e6-856b-6906b8bcee9a.jpg"
+    },
+    {
+     "uid": "8d8c53d6-4716-4dde-8759-a659bc0fbf55",
+     "width": 1280,
+     "height": 720,
+     "size": 229675,
+     "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/8d8c53d6-4716-4dde-8759-a659bc0fbf55.jpg"
+    }
+   ],
+   "manifestDash": null,
+   "manifestHls": null,
+   "mediaUrl": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/71fbe15b-ac45-496e-9381-28f145c9af95.jpeg",
+   "name": "71fbe15b-ac45-496e-9381-28f145c9af95.jpeg",
+   "position": null,
+   "previewUid": "6826b7ed-bad7-4630-bcb3-5a24e8b5fe39",
+   "processingStatus": "succeeded",
+   "type": "thumbnail",
+   "uid": "8b365c39-1bfd-4f53-9218-447d34a2b19d"
+  }
+ ],
+ "title": "Rock Sandstone",
+ "uid": "66f241e5-43fa-47c0-a475-07b2d1391f7e",
+ "user": {
+  "account": "basic",
+  "avatars": {},
+  "coverImageUrl": "https://cdn1.epicgames.com/fab/seller/o-cbf5bbfdb340d6a839b5520cb31328/cover/67dbdb8f.jpg",
+  "hasCompletedSellerOnboarding": true,
+  "isAiRestricted": false,
+  "planDetail": null,
+  "profileImageUrl": "https://cdn1.epicgames.com/fab/seller/o-cbf5bbfdb340d6a839b5520cb31328/profile/39e5dabd.png",
+  "profileUrl": "https://www.fab.com/sellers/Quixel%20Megascans",
+  "sellerName": "Quixel Megascans",
+  "uid": "45ea3429-f62c-4f17-aa15-5bb9dfcd0079"
+ },
+ "visibilityStatus": "PUBLIC"
+}

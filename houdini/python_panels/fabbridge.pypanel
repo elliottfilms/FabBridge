@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pythonPanelDocument>
+  <interface name="fabbridge" label="FabBridge" icon="MISC_python" showNetworkNavigationBar="false" help_url="">
+    <script><![CDATA[def onCreateInterface():
+    from fabbridge_houdini.panel_ui import FabBridgePanel
+    return FabBridgePanel()
+]]></script>
+    <includeInPaneTabMenu menu_position="0" create_separator="false"/>
+    <includeInToolbarMenu menu_position="0" create_separator="false"/>
+    <help><![CDATA[Connection status for this Houdini session and recent FabBridge imports.]]></help>
+  </interface>
+</pythonPanelDocument>

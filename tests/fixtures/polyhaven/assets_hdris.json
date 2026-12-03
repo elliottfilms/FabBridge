@@ -1,0 +1,525 @@
+﻿{
+    "aarfontein_dawn":  {
+                            "type":  0,
+                            "name":  "Aarfontein Dawn",
+                            "category":  "Desert \u0026 Arid/Karoo \u0026 Scrubland/Rocky Outcrops",
+                            "attributes":  {
+                                               "time_of_day":  "sunrise",
+                                               "weather":  "clear",
+                                               "light_type":  "natural",
+                                               "contrast":  "medium",
+                                               "environment":  "outdoor",
+                                               "sky_view":  "open"
+                                           },
+                            "tags":  [
+                                         "hilltop",
+                                         "moon",
+                                         "dawn",
+                                         "twilight",
+                                         "blue hour",
+                                         "scrubland",
+                                         "boulders",
+                                         "arid",
+                                         "rocky plateau",
+                                         "grassland"
+                                     ],
+                            "description":  "Free 24K unclipped HDRI of a rocky grassland at dawn, with a pale blue sky, faint stars, soft horizon glow, and bright moonlight.",
+                            "authors":  {
+                                            "Jarod Guest":  "processing",
+                                            "Greg Zaal":  "photography"
+                                        },
+                            "date_taken":  1765168380,
+                            "coords":  [
+                                           -32.37732880673551,
+                                           21.29934926104316
+                                       ],
+                            "evs_cap":  17,
+                            "whitebalance":  5303,
+                            "category_id":  "17f5bde9-351f-5d8d-892e-b92f33187f86",
+                            "max_resolution":  [
+                                                   24576,
+                                                   12288
+                                               ],
+                            "img_version":  "01ff5c8d",
+                            "files_hash":  "ad9005b096cf67d5526568356f4919a73c6e3cf6",
+                            "categories":  [
+                                               "outdoor",
+                                               "nature",
+                                               "natural light",
+                                               "medium contrast",
+                                               "clear",
+                                               "sunrise-sunset",
+                                               "skies"
+                                           ],
+                            "date_published":  1794960000,
+                            "info":  "Pretty cool to see that the moon was casting such a prominent shadow, even though the sun was just about to come up. Didn\u0027t notice it in person but it shows in the HDRI 😄",
+                            "sponsors":  [
+                                             "127083576"
+                                         ],
+                            "download_count":  1099,
+                            "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/aarfontein_dawn.png?width=256\u0026height=256\u0026format=webp\u0026v=01ff5c8d"
+                        },
+    "aarfontein_dawn_2":  {
+                              "type":  0,
+                              "name":  "Aarfontein Dawn 2",
+                              "categories":  [
+                                                 "outdoor",
+                                                 "nature",
+                                                 "natural light",
+                                                 "low contrast",
+                                                 "medium contrast",
+                                                 "partly cloudy",
+                                                 "sunrise-sunset"
+                                             ],
+                              "category":  "Desert \u0026 Arid/Karoo \u0026 Scrubland/Rocky Outcrops",
+                              "attributes":  {
+                                                 "time_of_day":  "sunrise",
+                                                 "weather":  "partly_cloudy",
+                                                 "light_type":  "natural",
+                                                 "contrast":  "low",
+                                                 "environment":  "outdoor",
+                                                 "sky_view":  "open"
+                                             },
+                              "tags":  [
+                                           "grass",
+                                           "hilltop",
+                                           "arid landscape",
+                                           "blue hour",
+                                           "mountain",
+                                           "view",
+                                           "horizon glow"
+                                       ],
+                              "description":  "Free, unclipped 24K HDRI of a rocky grassland at dawn: soft pre-sunrise glow, pale blue sky with pink clouds, cool ambient light and gentle warm horizon tint.",
+                              "authors":  {
+                                              "Dario Barresi":  "All"
+                                          },
+                              "info":  "A bit of a hike in the dark up to this point at five in the morning, quite chilly. Seeing both the moon and the sunrise in the same sky was beautiful",
+                              "date_taken":  1765169760,
+                              "coords":  [
+                                             -32.377278,
+                                             21.299259
+                                         ],
+                              "evs_cap":  12,
+                              "whitebalance":  5303,
+                              "category_id":  "17f5bde9-351f-5d8d-892e-b92f33187f86",
+                              "max_resolution":  [
+                                                     24576,
+                                                     12288
+                                                 ],
+                              "files_hash":  "fd2742fa2eb5c6c7b1ba9062b35a836c5b3b636b",
+                              "date_published":  1789430400,
+                              "img_version":  "9f3e0257",
+                              "download_count":  2370,
+                              "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/aarfontein_dawn_2.png?width=256\u0026height=256\u0026format=webp\u0026v=9f3e0257"
+                          },
+    "aarfontein_dirt_road":  {
+                                 "type":  0,
+                                 "name":  "Aarfontein Dirt Road",
+                                 "categories":  [
+                                                    "outdoor",
+                                                    "nature",
+                                                    "natural light",
+                                                    "high contrast",
+                                                    "clear",
+                                                    "morning-afternoon"
+                                                ],
+                                 "tags":  [
+                                              "sun",
+                                              "arid",
+                                              "gravel",
+                                              "dirt road",
+                                              "scrubland",
+                                              "tracks",
+                                              "erosion",
+                                              "backplates"
+                                          ],
+                                 "description":  "Unclipped, free 24K HDRI: sun low over a scrubby dirt road beneath a clear blue sky, warm golden-hour light casting long shadows with crisp contrast.",
+                                 "authors":  {
+                                                 "Jarod Guest":  "backplates",
+                                                 "Dario Barresi":  "all"
+                                             },
+                                 "date_taken":  1765222560,
+                                 "coords":  [
+                                                -32.383544,
+                                                21.301872
+                                            ],
+                                 "backplates":  true,
+                                 "evs_cap":  22,
+                                 "whitebalance":  5313,
+                                 "max_resolution":  [
+                                                        24576,
+                                                        12288
+                                                    ],
+                                 "files_hash":  "58b4efdc5f719d41a2c5fbcd12ee7dbfcfd119b2",
+                                 "date_published":  1782777600,
+                                 "sponsors":  [
+                                                  "12750079"
+                                              ],
+                                 "category_id":  "eb08f6a2-2508-54cd-a652-4ab80a8a2ec2",
+                                 "category":  "Desert \u0026 Arid/Karoo \u0026 Scrubland/Dirt Roads \u0026 Tracks",
+                                 "attributes":  {
+                                                    "time_of_day":  "afternoon",
+                                                    "weather":  "clear",
+                                                    "light_type":  "natural",
+                                                    "contrast":  "high",
+                                                    "backplates":  true,
+                                                    "environment":  "outdoor",
+                                                    "sky_view":  "open"
+                                                },
+                                 "img_version":  "d1d5631e",
+                                 "download_count":  6891,
+                                 "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/aarfontein_dirt_road.png?width=256\u0026height=256\u0026format=webp\u0026v=d1d5631e"
+                             },
+    "aarfontein_dusk":  {
+                            "type":  0,
+                            "name":  "Aarfontein Dusk",
+                            "categories":  [
+                                               "outdoor",
+                                               "nature",
+                                               "natural light",
+                                               "low contrast",
+                                               "skies",
+                                               "overcast",
+                                               "sunrise-sunset"
+                                           ],
+                            "category":  "Desert \u0026 Arid/Karoo \u0026 Scrubland/Rocky Outcrops",
+                            "tags":  [
+                                         "rocky",
+                                         "arid",
+                                         "hilltop",
+                                         "scrubland"
+                                     ],
+                            "description":  "Unclipped, free 24K HDRI of rocky scrub plains at dusk under broad overcast clouds. Soft, cool ambient light with subtle horizon glow and soft shadows.",
+                            "authors":  {
+                                            "Dario Barresi":  "All"
+                                        },
+                            "date_taken":  1765134360,
+                            "coords":  [
+                                           -32.377278,
+                                           21.299259
+                                       ],
+                            "evs_cap":  12,
+                            "whitebalance":  5303,
+                            "category_id":  "17f5bde9-351f-5d8d-892e-b92f33187f86",
+                            "max_resolution":  [
+                                                   24576,
+                                                   12288
+                                               ],
+                            "files_hash":  "e475b58aa0feec3b5561f6fbd419955609f010dd",
+                            "date_published":  1785369600,
+                            "attributes":  {
+                                               "time_of_day":  "dusk",
+                                               "weather":  "overcast",
+                                               "light_type":  "natural",
+                                               "contrast":  "low",
+                                               "environment":  "outdoor",
+                                               "sky_view":  "open"
+                                           },
+                            "img_version":  "13146306",
+                            "download_count":  6639,
+                            "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/aarfontein_dusk.png?width=256\u0026height=256\u0026format=webp\u0026v=13146306"
+                        },
+    "aarfontein_pan":  {
+                           "type":  0,
+                           "name":  "Aarfontein Pan",
+                           "categories":  [
+                                              "outdoor",
+                                              "nature",
+                                              "natural light",
+                                              "medium contrast",
+                                              "clear",
+                                              "sunrise-sunset"
+                                          ],
+                           "category":  "Desert \u0026 Arid/Dry Riverbeds/Cracked Lakebeds",
+                           "tags":  [
+                                        "arid",
+                                        "dry lakebed",
+                                        "cracked mud",
+                                        "bare ground",
+                                        "salt pan"
+                                    ],
+                           "description":  "Unclipped, free 24K HDRI of a dry cracked pan at low sun. Clear blue sky, warm horizon glow, soft long shadows, crisp reflections, wide open landscape.",
+                           "authors":  {
+                                           "Dario Barresi":  "All"
+                                       },
+                           "date_taken":  1765222380,
+                           "coords":  [
+                                          -32.38258163430419,
+                                          21.300367576222335
+                                      ],
+                           "evs_cap":  12,
+                           "whitebalance":  5313,
+                           "category_id":  "2ddb8c56-708b-5578-ab16-4690b44c63ee",
+                           "max_resolution":  [
+                                                  24576,
+                                                  12288
+                                              ],
+                           "files_hash":  "b8468c5961056000848fec58d3b56b018a7013d0",
+                           "attributes":  {
+                                              "time_of_day":  "sunset",
+                                              "weather":  "clear",
+                                              "light_type":  "natural",
+                                              "contrast":  "high",
+                                              "environment":  "outdoor",
+                                              "sky_view":  "open"
+                                          },
+                           "date_published":  1788825600,
+                           "info":  "We visited this pan during one of our nights staying at the remote [glass house](https://polyhaven.com/a/glasshouse_interior). There was a puddle of water there that we used to take a long exposure [group photo](https://u.polyhaven.org/Jrr/PHB03044.jpg) utilizing its reflection under a dazzlingly starry sky.",
+                           "img_version":  "9a0aa2ae",
+                           "download_count":  4577,
+                           "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/aarfontein_pan.png?width=256\u0026height=256\u0026format=webp\u0026v=9a0aa2ae"
+                       },
+    "aarfontein_sunrise":  {
+                               "type":  0,
+                               "name":  "Aarfontein Sunrise",
+                               "categories":  [
+                                                  "outdoor",
+                                                  "nature",
+                                                  "natural light",
+                                                  "high contrast",
+                                                  "partly cloudy",
+                                                  "sunrise-sunset"
+                                              ],
+                               "category":  "Desert \u0026 Arid/Karoo \u0026 Scrubland/Rocky Outcrops",
+                               "attributes":  {
+                                                  "time_of_day":  "sunrise",
+                                                  "weather":  "clear",
+                                                  "light_type":  "natural",
+                                                  "contrast":  "high",
+                                                  "environment":  "outdoor",
+                                                  "sky_view":  "open"
+                                              },
+                               "tags":  [
+                                            "grass",
+                                            "hilltop",
+                                            "sun",
+                                            "arid landscape",
+                                            "mountain",
+                                            "view"
+                                        ],
+                               "description":  "Unclipped, free 24K HDRI sunrise over rocky grassland with clear sky. Warm golden sun peeks horizon, long cool shadows, subtle haze, crisp, natural contrast.",
+                               "authors":  {
+                                               "Dario Barresi":  "All"
+                                           },
+                               "date_taken":  1765171200,
+                               "coords":  [
+                                              -32.377278,
+                                              21.299259
+                                          ],
+                               "evs_cap":  22,
+                               "whitebalance":  5313,
+                               "category_id":  "17f5bde9-351f-5d8d-892e-b92f33187f86",
+                               "max_resolution":  [
+                                                      24576,
+                                                      12288
+                                                  ],
+                               "files_hash":  "43f05dc5d7ad23228012e897b47e4d0a2fcd394c",
+                               "date_published":  1789084800,
+                               "img_version":  "0e7704fe",
+                               "download_count":  7959,
+                               "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/aarfontein_sunrise.png?width=256\u0026height=256\u0026format=webp\u0026v=0e7704fe"
+                           },
+    "abandoned_bakery":  {
+                             "evs_cap":  16,
+                             "type":  0,
+                             "whitebalance":  4950,
+                             "tags":  [
+                                          "abandoned",
+                                          "empty",
+                                          "industrial",
+                                          "windows",
+                                          "bare",
+                                          "rubble",
+                                          "brick",
+                                          "concrete",
+                                          "backplates"
+                                      ],
+                             "name":  "Abandoned Bakery",
+                             "categories":  [
+                                                "natural light",
+                                                "artificial light",
+                                                "urban",
+                                                "indoor",
+                                                "high contrast"
+                                            ],
+                             "backplates":  true,
+                             "date_taken":  1662805680,
+                             "coords":  [
+                                            50.786873,
+                                            34.774073
+                                        ],
+                             "info":  null,
+                             "authors":  {
+                                             "Sergej Majboroda":  "All"
+                                         },
+                             "date_published":  1663804800,
+                             "files_hash":  "d81af70dd51ebb704af086506e0a9b92bb5d7b84",
+                             "max_resolution":  [
+                                                    16384,
+                                                    8192
+                                                ],
+                             "description":  "Unclipped, free 16K HDRI of an abandoned bakery: high-contrast indoor lighting with strong window daylight, faint ceiling lamps, cold brick and concrete rubble.",
+                             "sponsors":  [
+                                              "7934315"
+                                          ],
+                             "category_id":  "6c97892b-8acb-5fff-a8b3-69969558c1a3",
+                             "category":  "Abandoned \u0026 Ruins/Buildings/Derelict Interiors",
+                             "attributes":  {
+                                                "light_type":  "mixed",
+                                                "contrast":  "high",
+                                                "backplates":  true,
+                                                "environment":  "indoor",
+                                                "weather":  "overcast"
+                                            },
+                             "img_version":  "4f2e912d",
+                             "download_count":  18581,
+                             "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/abandoned_bakery.png?width=256\u0026height=256\u0026format=webp\u0026v=4f2e912d"
+                         },
+    "abandoned_church":  {
+                             "evs_cap":  15,
+                             "type":  0,
+                             "tags":  [
+                                          "tree",
+                                          "autumn",
+                                          "church",
+                                          "abandoned",
+                                          "leaves"
+                                      ],
+                             "date_published":  1562018400,
+                             "name":  "Abandoned Church",
+                             "categories":  [
+                                                "outdoor",
+                                                "nature",
+                                                "morning-afternoon",
+                                                "partly cloudy",
+                                                "low contrast",
+                                                "natural light"
+                                            ],
+                             "date_taken":  1553444400,
+                             "coords":  [
+                                            50.995194,
+                                            35.105417
+                                        ],
+                             "authors":  {
+                                             "Sergej Majboroda":  "All"
+                                         },
+                             "files_hash":  "c1cc015ca53f949262aac6e1e8441842b8ed5675",
+                             "sponsors":  [
+                                              "7934315"
+                                          ],
+                             "max_resolution":  [
+                                                    16384,
+                                                    8192
+                                                ],
+                             "description":  "Free unclipped 16K HDRI of an abandoned church in autumn - soft, low-contrast natural morning/afternoon light under partly cloudy skies.",
+                             "category_id":  "83332e11-c7b1-5bbf-8bd4-08cff0ccca9c",
+                             "category":  "Abandoned \u0026 Ruins/Buildings/Religious Ruins",
+                             "attributes":  {
+                                                "time_of_day":  "afternoon",
+                                                "weather":  "partly_cloudy",
+                                                "light_type":  "natural",
+                                                "contrast":  "low",
+                                                "season":  "autumn",
+                                                "environment":  "outdoor",
+                                                "sky_view":  "obstructed"
+                                            },
+                             "img_version":  "b8d6990e",
+                             "download_count":  25212,
+                             "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/abandoned_church.png?width=256\u0026height=256\u0026format=webp\u0026v=b8d6990e"
+                         },
+    "abandoned_construction":  {
+                                   "evs_cap":  15,
+                                   "files_hash":  "9b5234b7b542338dc1417777e201af47fcf425e8",
+                                   "type":  0,
+                                   "whitebalance":  5550,
+                                   "tags":  [
+                                                "brick",
+                                                "pillar",
+                                                "warehouse",
+                                                "rubble",
+                                                "abandoned",
+                                                "debris",
+                                                "desolate",
+                                                "empty",
+                                                "ruin",
+                                                "gloomy"
+                                            ],
+                                   "date_published":  1683072000,
+                                   "name":  "Abandoned Construction",
+                                   "categories":  [
+                                                      "indoor",
+                                                      "urban",
+                                                      "natural light",
+                                                      "medium contrast",
+                                                      "overcast"
+                                                  ],
+                                   "date_taken":  1681825380,
+                                   "authors":  {
+                                                   "Sergej Majboroda":  "All"
+                                               },
+                                   "info":  null,
+                                   "max_resolution":  [
+                                                          16384,
+                                                          8192
+                                                      ],
+                                   "description":  "Free, unclipped 16K HDRI of an abandoned brick warehouse interior - soft overcast natural light, medium contrast, desolate, dusty, rubble-filled atmosphere.",
+                                   "category_id":  "d19b2a03-269d-5ac7-9932-6967869a7184",
+                                   "category":  "Abandoned \u0026 Ruins/Industrial/Derelict Factories \u0026 Warehouses",
+                                   "attributes":  {
+                                                      "weather":  "overcast",
+                                                      "light_type":  "natural",
+                                                      "contrast":  "medium",
+                                                      "environment":  "indoor"
+                                                  },
+                                   "img_version":  "eceb934e",
+                                   "download_count":  19494,
+                                   "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/abandoned_construction.png?width=256\u0026height=256\u0026format=webp\u0026v=eceb934e"
+                               },
+    "abandoned_factory_canteen_01":  {
+                                         "evs_cap":  15,
+                                         "type":  0,
+                                         "whitebalance":  5450,
+                                         "date_published":  1600725600,
+                                         "name":  "Abandoned Factory Canteen 01",
+                                         "categories":  [
+                                                            "indoor",
+                                                            "urban",
+                                                            "low contrast",
+                                                            "natural light"
+                                                        ],
+                                         "date_taken":  1591789620,
+                                         "authors":  {
+                                                         "Sergej Majboroda":  "All"
+                                                     },
+                                         "sponsors":  [
+                                                          "16608220"
+                                                      ],
+                                         "backplates":  true,
+                                         "tags":  [
+                                                      "hall",
+                                                      "abandoned",
+                                                      "fluorescent",
+                                                      "industrial",
+                                                      "backplates",
+                                                      "backplates"
+                                                  ],
+                                         "files_hash":  "79ab636cb90285630b5278d509b1137806fcf369",
+                                         "max_resolution":  [
+                                                                16384,
+                                                                8192
+                                                            ],
+                                         "description":  "Free 16K unclipped HDRI of an abandoned factory canteen - soft natural window light with cool fluorescent fill, low-contrast industrial hall atmosphere.",
+                                         "category_id":  "6c97892b-8acb-5fff-a8b3-69969558c1a3",
+                                         "category":  "Abandoned \u0026 Ruins/Buildings/Derelict Interiors",
+                                         "attributes":  {
+                                                            "light_type":  "mixed",
+                                                            "contrast":  "low",
+                                                            "backplates":  true,
+                                                            "environment":  "indoor",
+                                                            "weather":  "overcast"
+                                                        },
+                                         "img_version":  "f0b18b58",
+                                         "download_count":  25817,
+                                         "thumbnail_url":  "https://cdn.polyhaven.com/asset_img/thumbs/abandoned_factory_canteen_01.png?width=256\u0026height=256\u0026format=webp\u0026v=f0b18b58"
+                                     }
+}

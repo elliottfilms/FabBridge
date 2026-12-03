@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+library/
+wheels/
+dist/
+*.zip
+.claude/
+.pytest_cache/

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<shelfDocument>
+  <toolshelf name="fabbridge" label="FabBridge">
+    <memberTool name="fabbridge_launch"/>
+    <memberTool name="fabbridge_connect"/>
+    <memberTool name="fabbridge_disconnect"/>
+  </toolshelf>
+
+  <tool name="fabbridge_launch" label="FabBridge" icon="FABBRIDGE_launch">
+    <helpText><![CDATA[Open FabBridge and connect this Houdini session automatically (brings it to the front if it is already running).]]></helpText>
+    <script scriptType="python"><![CDATA[import hou
+from fabbridge_houdini import launcher
+
+try:
+    what = launcher.open_app()          # raise it if running, else start it; connect and mark this session as active
+    if hou.isUIAvailable():
+        hou.ui.setStatusMessage("FabBridge: " + ("brought to the front, connected to this session" if what == "raised"
+                                                  else "starting, this session connects automatically"))
+except launcher.LauncherError as exc:
+    if hou.isUIAvailable():
+        hou.ui.displayMessage(str(exc), title="FabBridge", severity=hou.severityType.Error)
+    else:
+        raise
+]]></script>
+  </tool>
+
+  <tool name="fabbridge_connect" label="Connect" icon="NETWORKS_chop">
+    <helpText><![CDATA[Connect this Houdini session to the FabBridge desktop app.]]></helpText>
+    <script scriptType="python"><![CDATA[import hou
+from fabbridge_houdini import session
+
+session.connect()
+if hou.isUIAvailable():
+    hou.ui.setStatusMessage("FabBridge: connecting… (see the FabBridge Python Panel for status)")
+]]></script>
+  </tool>
+
+  <tool name="fabbridge_disconnect" label="Disconnect" icon="NETWORKS_chop">
+    <helpText><![CDATA[Disconnect this Houdini session from FabBridge.]]></helpText>
+    <script scriptType="python"><![CDATA[from fabbridge_houdini import session
+session.disconnect()
+]]></script>
+  </tool>
+</shelfDocument>

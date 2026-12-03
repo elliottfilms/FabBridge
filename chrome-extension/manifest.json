@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "FabBridge for Fab",
+  "version": "0.2.0",
+  "description": "Lets the FabBridge desktop app download a Fab asset you already own through Fab's own page, in your own signed-in browser.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6OsqXZgQGkh0Qpwt3M093+mGH5upG26SozEj8lwvBBjgedYbw8C40tt/PKqq+97zxzEzXKCGGMsvNOAmP5r68koYiCpa2e/NYbUHtQYZjEF22tmPBdwZ4UI5bmOg0dzmSHE2KLe0Uviol7TSl2tQ+yOjdq+chCBW7nlArDegbIzmV669HKBeOWEJ8c4G87rXzV1n28dD0A/bUrmMylWhy1I+J667aXmPPYJhs6gwMyj8hLZ3ML1uR0Kiq8kCjXoztJDlv6Dvoeq97nb6oQqskiEvBONyKMtT5YtpsTXxuY8hMe8EDz/rdnZoiA4yUrc+6z/YFGkFTvH89nP5fQInqQIDAQAB",
+  "minimum_chrome_version": "110",
+  "permissions": ["nativeMessaging", "downloads", "storage", "scripting", "alarms"],
+  "host_permissions": ["https://www.fab.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://www.fab.com/listings/*"], "js": ["fabpage.js", "content.js"], "run_at": "document_idle" }
+  ],
+  "action": { "default_title": "FabBridge", "default_popup": "popup.html" },
+  "icons": { "128": "icon128.png" }
+}
