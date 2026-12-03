@@ -60,7 +60,7 @@ class Settings:
     # Epic Games sign-in: the user's own OAuth client id (never shipped with FabBridge; the token goes to the OS store)
     epic_client_id: str = ""
     # Application updates (documentation/product-plan.md): where releases are published and how often to look.
-    update_source: str = ""                 # https URL of the FabBridge manifest or a GitHub Releases API list; empty = not configured
+    update_source: str = "elliottfilms/FabBridge"              # https URL of the FabBridge manifest or a GitHub Releases API list; empty = not configured
     update_channel: str = "stable"          # stable | beta
     update_check_on_startup: bool = True
     # Preferred Fab download choice, used to preselect (never to download without asking): "" = FabBridge's own Houdini-aware pick
