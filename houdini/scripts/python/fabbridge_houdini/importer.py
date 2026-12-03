@@ -158,13 +158,20 @@ def replace_or_create(hou, parent, type_name: str, name: str, uid: str, duplicat
 
 
 def _hou_path(p: str) -> str:
-    return p.replace("\\", "/")
+    """The path to put on a node: forward slashes, and ``$VAR/...`` when the portable-paths option is on (see paths.py)."""
+    from . import paths
+    return paths.portable(p)
 
 
 def run_import(asset: dict, options: dict | None = None) -> dict:
     """Execute an import inside Houdini. Returns {'ok', 'message', 'nodes'}. Main thread only.
     The nodes it created are tagged with the asset id, so the app learns when the asset leaves the scene."""
-    result = _run_import(asset, options)
+    from . import paths
+    paths.configure(options)
+    try:
+        result = _run_import(asset, options)
+    finally:
+        paths.clear()
     if result.get("ok") and asset.get("uid"):
         try:
             import hou

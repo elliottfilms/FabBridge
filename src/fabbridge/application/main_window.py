@@ -1556,6 +1556,9 @@ class MainWindow(QMainWindow):
             return False, "asset not found"
         options = dict(options)
         options["scene_meters_per_unit"] = SCENE_UNITS.get(self.ctx.settings.scene_units, 1.0)
+        st = self.ctx.settings
+        if st.path_mode != "absolute":
+            options.update(path_mode=st.path_mode, path_var=st.path_var, library_root=str(self.ctx.library.root))
         if self.ctx.settings.colorspace_map:
             options["colorspace_map"] = dict(self.ctx.settings.colorspace_map)
         inv = a["meta"].get("inventory") or {}

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 
-from .. import ocio
+from .. import ocio, paths
 from .spec import MaterialSpec
 
 log = logging.getLogger("fabbridge_houdini")
@@ -50,7 +50,7 @@ def emit_material(ml, spec: MaterialSpec, options: dict | None = None) -> dict:
     def image(tag: str, ch):
         node = mk("mtlximage", f"{n}_{tag}")
         _set(node, "signature", ch.signature)
-        _set(node, "file", ch.file.replace("\\", "/"))
+        _set(node, "file", paths.portable(ch.file))
         cs, note = ocio.resolve(ch.colorspace, options, ocio_names)   # srgb_texture for colour, Raw for data, named by the OCIO config
         if note and note not in warned:
             warned.append(note)

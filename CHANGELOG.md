@@ -114,3 +114,14 @@ Each feature is one commit; "Test by hand" says how to check it.
   appears as a warning button; click it to open Diagnostics and the log.
 - Test by hand: cause a failure (e.g. import an asset whose files were moved): a "⚠ ..." button appears at the bottom right; click it.
 - Automated: `tests/test_ui.py` `ShortcutsAndCopyActions.test_last_error_...`.
+
+### Farm-portable paths
+- Setting **Paths written into scenes**: absolute (default, unchanged), environment variable (`$QUIXEL_LIB/...`, name configurable), or relative to `$HIP` /
+  `$JOB`. Applies to every library file path the importer puts on a node (Reference LOP, File SOP, MaterialX image nodes); paths outside the library
+  stay absolute. In variable mode Houdini sets the variable for the session if it is missing and logs a reminder to put it in `houdini.env` / the farm
+  job environment; Houdini expands it when it cooks, so Karma on the farm only needs the variable.
+- Limit: USD component files FabBridge writes into the library (`converted/...usd`) still record the paths Houdini expanded when it saved them; only the
+  nodes in the hip file are variable-based. "Collect / localise" (next item) is the way to hand over a self-contained scene.
+- Test by hand: set the mode to environment variable, import a textured asset, open an image node in the Material Library: the file reads
+  `$QUIXEL_LIB/...`; set `QUIXEL_LIB` on another machine pointing at the same library and open the hip file there.
+- Automated: `tests/hython/test_paths.py`.

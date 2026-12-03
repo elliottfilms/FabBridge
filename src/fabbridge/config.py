@@ -61,6 +61,8 @@ class Settings:
     # Application updates (documentation/product-plan.md): where releases are published and how often to look.
     update_source: str = "elliottfilms/FabBridge"              # https URL of the FabBridge manifest or a GitHub Releases API list; empty = not configured
     update_channel: str = "stable"          # stable | beta
+    path_mode: str = "absolute"                  # absolute | env | hip | job: how library file paths are written on Houdini nodes
+    path_var: str = "QUIXEL_LIB"                 # the variable used when path_mode is env
     colorspace_map: dict = field(default_factory=dict)   # logical space -> OCIO name overrides, e.g. {"srgb_texture": "sRGB - Texture"}
     scene_units: str = "m"                       # the unit of the Houdini scene; imports are scaled to it (see fabbridge_houdini/units.py)
     merge_batch: bool = True                     # "Import selected" ties the new Solaris nodes together with one Merge LOP
