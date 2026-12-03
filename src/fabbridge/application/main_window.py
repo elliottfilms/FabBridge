@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QInputDia
                                QSplitter, QVBoxLayout, QWidget)
 
 from ..backend.acquisition import Acquisition
-from ..backend import browser_integration as bi
+from ..backend import browser_integration as bi, search
 from ..backend.fab_library import FabLibrary
 from ..backend.browser_downloads import BrowserDownloads, Request as BrowserRequest, launch_browser_background
 from .browser_page import BrowserApi
@@ -590,13 +590,18 @@ class MainWindow(QMainWindow):
     def _terms(self) -> list[str]:
         return [t for t in self.query.lower().split() if t]
 
-    def _asset_matches(self, a: dict, terms: list[str]) -> bool:
+    def _asset_score(self, a: dict, terms: list[str]) -> float:
+        """Fuzzy relevance over name, tags, category, publisher, description and id (0 = does not match)."""
         if not terms:
-            return True
+            return 1.0
         pm = (a.get("meta") or {}).get("provider_meta") or {}
-        hay = " ".join([a["name"], a.get("publisher") or "", pm.get("description") or "", pm.get("category") or "",
-                        " ".join(self.ctx.db.get_tags(a["id"]))]).lower()
-        return all(t in hay for t in terms)
+        return search.score(" ".join(terms), {"name": a["name"], "publisher": a.get("publisher") or "",
+                                              "description": pm.get("description") or "", "category": pm.get("category") or "",
+                                              "tags": " ".join(self.ctx.db.get_tags(a["id"])),
+                                              "id": f"{a.get('uid') or ''} {a['id']}"})
+
+    def _asset_matches(self, a: dict, terms: list[str]) -> bool:
+        return self._asset_score(a, terms) > 0
 
     def _category_matches(self, a: dict) -> bool:
         key = self.cat_filter
@@ -624,7 +629,11 @@ class MainWindow(QMainWindow):
         elif kind == "favourites":
             assets = [a for a in assets if cf.key_of_asset(a) in self._favs]
         terms = self._terms()
-        assets = [a for a in assets if self._asset_matches(a, terms) and self._category_matches(a)]
+        scored = [(self._asset_score(a, terms), a) for a in assets if self._category_matches(a)]
+        assets = [a for sc, a in scored if sc > 0]
+        if terms and self.sort not in ("name", "size"):               # typed a search: best matches first
+            rank = {a["id"]: sc for sc, a in scored}
+            assets.sort(key=lambda a: -rank[a["id"]])
         if self.sort == "name":
             assets.sort(key=lambda a: a["name"].lower())
         elif self.sort == "size":

@@ -57,3 +57,12 @@ Each item is one commit. "Test by hand" lists what to click in a real Houdini; t
 - NOT fixed yet: no Megaplant with textures was available on the development PC, so the actual cause of the flat colour is
   unconfirmed and no speculative repair (re-rooting materials, rebuilding MaterialX from textures, opacity/translucency) was shipped.
   Only a real report tells which of those applies.
+
+## Part 3 (quality of life), in progress
+Each feature is one commit; "Test by hand" says how to check it.
+
+### Fuzzy search
+- Search matches name, tags, category, publisher, description and the asset id; every typed word must match; typos are tolerated
+  ("grnite" finds granite); name hits rank above description hits. Debounced as-you-type filtering already existed.
+- Test by hand: in My Assets type `grnite`, then an asset id, then a tag: matching assets appear, best match first.
+- Automated: `tests/test_search.py`.
