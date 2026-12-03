@@ -61,6 +61,7 @@ class Settings:
     # Application updates (documentation/product-plan.md): where releases are published and how often to look.
     update_source: str = "elliottfilms/FabBridge"              # https URL of the FabBridge manifest or a GitHub Releases API list; empty = not configured
     update_channel: str = "stable"          # stable | beta
+    scene_units: str = "m"                       # the unit of the Houdini scene; imports are scaled to it (see fabbridge_houdini/units.py)
     merge_batch: bool = True                     # "Import selected" ties the new Solaris nodes together with one Merge LOP
     track_scene_state: bool = True               # the Import button returns when the imported nodes are deleted in Houdini
     update_check_on_startup: bool = True

@@ -66,3 +66,12 @@ Each feature is one commit; "Test by hand" says how to check it.
   ("grnite" finds granite); name hits rank above description hits. Debounced as-you-type filtering already existed.
 - Test by hand: in My Assets type `grnite`, then an asset id, then a tag: matching assets appear, best match first.
 - Automated: `tests/test_search.py`.
+
+### Units and scale
+- Verified in Houdini 22: neither the File SOP nor the Reference LOP converts a USD's `metersPerUnit`, so a centimetre asset came in
+  100x too big. Imports now read the file's `metersPerUnit` (USD) or assume centimetres (FBX/OBJ) and scale to the scene's unit with a
+  Transform LOP (`unit_scale`) or the SOP scale. New setting **Scene units** (default metres); an explicit *import scale* in Import
+  options still wins for FBX/OBJ.
+- Test by hand: import a Megaplant/Quixel USD: a 2 m tree is about 2 m tall in a metre scene; set Scene units to centimetres in
+  Settings and import again: no scaling is applied and the message does not say "scaled".
+- Automated: `tests/hython/test_units.py`.

@@ -48,6 +48,7 @@ from .topbar import TopBar
 from .workers import AsyncCalls, IngestJob, IngestWorker
 
 log = logging.getLogger(__name__)
+SCENE_UNITS = {"mm": 0.001, "cm": 0.01, "m": 1.0, "in": 0.0254, "ft": 0.3048}      # scene unit -> metres per unit
 
 PAGE = 48
 FAB_LISTING_TYPES = {"model": "3d-model", "surface": "material", "decal": "decal"}
@@ -1456,6 +1457,7 @@ class MainWindow(QMainWindow):
         if not a:
             return False, "asset not found"
         options = dict(options)
+        options["scene_meters_per_unit"] = SCENE_UNITS.get(self.ctx.settings.scene_units, 1.0)
         inv = a["meta"].get("inventory") or {}
         if not inv.get("meshes"):
             options["target"] = "hdri" if inv.get("hdris") and not inv.get("textures") else "component"

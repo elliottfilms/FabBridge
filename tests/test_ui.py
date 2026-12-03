@@ -704,6 +704,11 @@ class HoudiniWiringTests(Pump, unittest.TestCase):
     def connect(self, handler):
         from fabbridge_houdini.client import BridgeClient
         sid = uuid.uuid4().hex
+        inner = handler
+
+        def handler(m):                                   # the scene unit always travels with an import; tests look at the rest
+            self.last_unit = (m.get("options") or {}).pop("scene_meters_per_unit", None)
+            return inner(m)
         c = BridgeClient(lambda: {"id": sid, "name": "Houdini T", "hip": "x.hip", "houdini": "21", "pid": 1},
                          handler, port=self.win.houdini.port, token_dir=self.ctx.settings.config_dir,
                          ping_interval=0.2, backoff=(0.05, 0.2), handle_batch=self.fake_batch)

@@ -208,6 +208,13 @@ def _run_import(asset: dict, options: dict | None = None) -> dict:
                 errs = _cook_errors(hou, ref)
                 summary = "referenced USD"
                 top = ref
+                from . import units
+                uf = units.factor(plan.mesh_file, options)
+                if abs(uf - 1.0) > 1e-9:                        # a centimetre USD must not arrive 100x too big
+                    top = units.stage_scale_node(hou, hou.node("/stage"), ref, "/" + ref.name(), uf)
+                    top.setName(nm + "_scale", unique_name=True)
+                    created.append(top)
+                    summary += f" (scaled x{uf:g} to the scene's units)"
             elif plan.target == "obj":
                 # ONE Geometry object per asset; read / unpack / OUT live inside it.
                 geo_obj, replaced = replace_or_create(hou, hou.node("/obj"), "geo", nm, uid, dup)
@@ -255,14 +262,17 @@ DEFAULT_IMPORT_SCALE = 0.01
 def import_scale(mesh_file: str, options: dict | None = None) -> float:
     """Uniform scale applied when reading ``mesh_file``: 0.01 for FBX / OBJ (cm -> m) unless the user set another value;
     glTF, USD and Alembic are already in metres and are left alone."""
+    from . import units
     if not str(mesh_file).lower().endswith(UNIT_SCALED_EXTS):
-        return 1.0
+        return units.factor(mesh_file, options) if str(mesh_file).lower().endswith(units.USD_EXTS) else 1.0
     v = (options or {}).get("import_scale")
     try:
-        v = float(v) if v is not None else DEFAULT_IMPORT_SCALE
+        v = float(v) if v is not None else None
     except (TypeError, ValueError):
-        v = DEFAULT_IMPORT_SCALE
-    return v if v > 0 else DEFAULT_IMPORT_SCALE
+        v = None
+    if v is None or v <= 0:
+        return units.factor(mesh_file, options)             # centimetre files into the scene's unit (0.01 for a metre scene)
+    return v                                                # the user set an explicit factor in Import options
 
 
 def build_reader(hou, parent, mesh_file: str, reader: str, prefix: str = "", scale: float = 1.0):

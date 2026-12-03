@@ -289,12 +289,17 @@ class SettingsDialog(QDialog):
         self.del_zip.setChecked(self.s.delete_archives_after_import)
         self.auto_imp = QCheckBox()
         self.auto_imp.setChecked(self.s.auto_import_after_download)
+        self.scene_units = QComboBox()
+        for label, val in (("Metres (Houdini default)", "m"), ("Centimetres", "cm"), ("Millimetres", "mm"), ("Feet", "ft"), ("Inches", "in")):
+            self.scene_units.addItem(label, val)
+        self.scene_units.setCurrentIndex(max(0, self.scene_units.findData(self.s.scene_units)))
         self.merge_batch = QCheckBox()
         self.merge_batch.setChecked(self.s.merge_batch)
         self.track_scene = QCheckBox()
         self.track_scene.setChecked(self.s.track_scene_state)
         self.watch, row = self._folder_row(self.s.watch_dir)
         return self._stack(self._card([("Import into Houdini automatically", "Send a finished download straight to the connected Houdini.", self.auto_imp),
+                                       ("Scene units", "Imports are scaled to this unit using the file's own units (USD metersPerUnit; FBX/OBJ are centimetres).", self.scene_units),
                                        ("Merge batch imports", "Import selected connects the new Solaris nodes to one Merge LOP (they are always one undo step).", self.merge_batch),
                                        ("Track scene state", "The Import button returns when you delete an imported asset's nodes in Houdini.", self.track_scene),
                                        ("Delete downloaded zips after import", "Removes the .zip from your Downloads folder once the asset is in the library.", self.del_zip),
@@ -399,6 +404,7 @@ class SettingsDialog(QDialog):
         s.auto_import_after_download = self.auto_imp.isChecked()
         s.track_scene_state = self.track_scene.isChecked()
         s.merge_batch = self.merge_batch.isChecked()
+        s.scene_units = self.scene_units.currentData() or "m"
         s.delete_archives_after_import = self.del_zip.isChecked()
         s.watch_dir = self.watch.text().strip() or s.watch_dir
         if hasattr(self, "browser_page"):

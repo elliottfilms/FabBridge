@@ -361,6 +361,7 @@ def run_usd_reference(asset: dict, plan: "ComponentPlan", options: dict, feats: 
     created: list = []
     skipped: list = []                                          # files that could not be referenced (reported, never silent)
     variant_label: list = []
+    unit_note = ""
     uid = str(asset.get("uid") or plan.name) + "|component"
     try:
         with hou.undos.group("FabBridge USD import"):
@@ -397,6 +398,11 @@ def run_usd_reference(asset: dict, plan: "ComponentPlan", options: dict, feats: 
                 errs = _cook(hou, tail)
             if errs:
                 raise _ReadFailure(errs)
+            from .. import units
+            uf = units.factor(lod.file, options)
+            if abs(uf - 1.0) > 1e-9:                          # the scene may be in other units than the file (cm vs m)
+                tail = units.stage_scale_node(hou, box, tail, prim, uf)
+                unit_note = f" Scaled x{uf:g} from the file's units to the scene's."
             box.node("output0").setInput(0, tag_display_name(hou, box, tail, prim, plan.name))
             box.layoutChildren()
             box.setComment(f"FabBridge: {plan.name}\n{lod.file}")
@@ -422,7 +428,7 @@ def run_usd_reference(asset: dict, plan: "ComponentPlan", options: dict, feats: 
         msg += f" The scene's own materials are used; {len(plan.specs)} downloaded texture set(s) were not applied."
     if skipped:
         msg += f" Not imported (could not be read as a single scene): {', '.join(skipped)}."
-    msg += _validation_note(lod.file)
+    msg += unit_note + _validation_note(lod.file)
     plan.usd_path = lod.file.replace("\\", "/")                 # the gallery entry points at the scene itself
     gallery_note, item = _maybe_register_gallery(asset, options, plan)
     if gallery_note:
