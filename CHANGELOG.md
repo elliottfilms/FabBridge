@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (after 0.2.3)
+## 0.2.4
 
 Each item is one commit. "Test by hand" lists what to click in a real Houdini; the automated tests are named too.
 
