@@ -40,7 +40,9 @@ from .cards import COMPACT, GRID, LIST, Card, ThumbnailLoader
 from .context import AppContext
 from .dialogs import DiagnosticsDialog, SettingsDialog
 from .info_panel import InfoPanel, fmt_size
+from .batch_dialog import BatchDialog
 from .options_dialog import ImportOptionsDialog, merged
+from ..backend.batch import BatchTracker, pick_resolution
 from .sidebar import Sidebar
 from .topbar import TopBar
 from .workers import AsyncCalls, IngestJob, IngestWorker
@@ -1109,6 +1111,10 @@ class MainWindow(QMainWindow):
             ch = menu.addAction("Download in Chrome")
             ch.setEnabled(card.provider_asset.extra.get("houdini") != "incompatible")
             ch.triggered.connect(lambda: self._browser_download(card))
+        todo = [c for c in cards if self._batch_downloadable(c)]
+        if len(todo) > 1:
+            have = [c for c in cards if c not in todo and (c.local_id or c.status in states.IN_LIBRARY)]
+            menu.addAction(f"Download {len(todo)} selected…").triggered.connect(lambda: self._download_batch(todo, have))
         dl = menu.addAction("Download…")
         dl.setEnabled(bool(prov and prov.can_download and not card.local_id))
         dl.triggered.connect(lambda: self._focus_download(card))
@@ -1122,6 +1128,136 @@ class MainWindow(QMainWindow):
         imp.setEnabled(bool(local_ids and sid))
         imp.triggered.connect(self.import_selected)
         menu.exec(pos)
+
+    # ---- batch downloads: one quality choice for many assets ---------------------------------------------------------
+    def _batch_downloadable(self, card: Card) -> bool:
+        if card.local_id or card.status in states.IN_LIBRARY or card.provider not in self.registry.ids() or card.provider == "local":
+            return False
+        if card.provider == "fab":
+            pa = card.provider_asset
+            return bool(pa and pa.extra.get("houdini") != "incompatible")
+        return bool(self.registry.get(card.provider).can_download)
+
+    def _download_batch(self, cards: list, already: list | None = None) -> None:
+        """Ask the quality once, then queue every asset. Poly Haven goes through the download manager (parallel, ``max_downloads``);
+        Fab assets go through Chrome with the quality picked automatically. Each asset that lacks the quality falls back to the
+        nearest lower one; the summary at the end lists what was downloaded, skipped and failed."""
+        if getattr(self, "_batch", None) is not None and not self._batch.finished:
+            self.statusBar().showMessage("A batch is already running. Wait for it to finish or cancel it first.", 6000)
+            return
+        dlg = BatchDialog(cards, self.ctx.settings.batch_quality, self)
+        picked = []
+        if not run_dialog(dlg, keep=lambda: picked.append((dlg.default_quality, dict(dlg.overrides)))):
+            return
+        quality, overrides = picked[0]
+        self.ctx.settings.batch_quality = quality
+        save_settings(self.ctx.settings)
+        tracker = self._batch = BatchTracker(default_quality=quality)
+        self._batch_tasks: dict[str, str] = {}                      # download task / Fab request id -> card key
+        for c in cards:
+            tracker.add(c.key, c.title, overrides.get(c.key, ""))
+        for c in already or []:                                       # selected too, but already in the library: reported as skipped
+            tracker.add(c.key, c.title)
+            tracker.set(c.key, "skipped", "already in your library")
+        self._batch_widgets(True)
+        self.bottom.show_tab(0, expand=True)
+        for c in cards:
+            self._batch_start_one(c, tracker)
+        self._batch_update()
+
+    def _batch_start_one(self, card: Card, tracker: BatchTracker) -> None:
+        q = tracker.effective_quality(card.key)
+        pid = card.key.partition(":")[2]
+        if card.provider == "fab":
+            pa = card.provider_asset
+            try:
+                req = self.browser_dl.start(pa.provider_id, pa.source_url or f"https://www.fab.com/listings/{pa.provider_id}", card.title,
+                                            pa.extra.get("listing_type", ""), price=pa.extra.get("price"),
+                                            discounted=pa.extra.get("discounted"), auto_quality=q)
+            except RuntimeError as exc:
+                tracker.set(card.key, "failed", str(exc))
+                return
+            self._batch_tasks[req.id] = card.key
+            tracker.set(card.key, "running")
+            return
+        tracker.set(card.key, "running")
+
+        def work():
+            prov = self.registry.get(card.provider)
+            choice, note = pick_resolution(prov.available_variants(pid), q)
+            if choice is None:
+                raise ProviderError(f"no download offered ({note})")
+            return choice, note, self.acquisition.start(card.provider, pid, **choice)
+
+        def ok(res):
+            choice, note, st = res
+            if st.already_running:
+                tracker.set(card.key, "skipped", "already downloading")
+            else:
+                self._batch_tasks[st.task_id] = card.key
+                self._task_cards[st.task_id] = card.key
+                tracker.note_fallback(card.key, note)
+                self.browser.model.update_card(card.key, status="queued", progress=0.0)
+            self._batch_update()
+
+        def bad(msg):
+            tracker.set(card.key, "failed", msg)
+            self._batch_update()
+        self.calls.submit(work, ok, bad)
+
+    def _batch_event(self, task_id: str, state: str, note: str = "") -> None:
+        """A download task / Fab request that belongs to the running batch changed state."""
+        key = getattr(self, "_batch_tasks", {}).get(task_id)
+        tracker = getattr(self, "_batch", None)
+        if key and tracker is not None:
+            tracker.set(key, state, note)
+            self._batch_update()
+
+    def _batch_update(self) -> None:
+        tracker = getattr(self, "_batch", None)
+        if tracker is None:
+            return
+        done, total = tracker.progress()
+        if hasattr(self, "_batch_bar"):
+            self._batch_bar.setMaximum(max(1, total))
+            self._batch_bar.setValue(done)
+            self._batch_bar.setFormat(f"Batch {done}/{total}")
+        if tracker.finished:
+            self._batch_widgets(False)
+            text = tracker.summary()
+            self._batch = None
+            self._batch_tasks = {}
+            self.statusBar().showMessage(text.splitlines()[0], 15000)
+            self.bottom.activity.upsert("batch-summary", "Batch download", "done" if "0 failed" in text else "failed", text)
+            QMessageBox.information(self, "Batch download finished", text)
+
+    def _batch_widgets(self, show: bool) -> None:
+        if show and not hasattr(self, "_batch_bar"):
+            from PySide6.QtWidgets import QProgressBar, QPushButton
+            self._batch_bar = QProgressBar()
+            self._batch_bar.setFixedWidth(160)
+            self._batch_cancel = QPushButton("Cancel batch")
+            self._batch_cancel.clicked.connect(self._batch_cancel_all)
+            self.statusBar().addPermanentWidget(self._batch_bar)
+            self.statusBar().addPermanentWidget(self._batch_cancel)
+        if hasattr(self, "_batch_bar"):
+            self._batch_bar.setVisible(show)
+            self._batch_cancel.setVisible(show)
+
+    def _batch_cancel_all(self) -> None:
+        tracker = getattr(self, "_batch", None)
+        if tracker is None:
+            return
+        tracker.cancel()
+        for tid in list(getattr(self, "_batch_tasks", {})):
+            if tid in self.browser_dl.requests:
+                self.browser_dl.cancel(tid)
+            else:
+                try:
+                    self.manager.cancel(tid)
+                except Exception:
+                    log.exception("could not cancel %s", tid)
+        self._batch_update()
 
     def _focus_download(self, card: Card) -> None:
         self.browser.select_key(card.key)
@@ -1160,6 +1296,10 @@ class MainWindow(QMainWindow):
         if key:
             self.bottom.downloads.set_thumb(view.id, self.loader.pixmap(key))
         if key:
+            if view.state == FAILED:
+                self._batch_event(view.id, "failed", view.error or "download failed")
+            elif view.state == CANCELLED:
+                self._batch_event(view.id, "failed", "Cancelled")
             st = states.from_task(view.state)
             if st:
                 self.browser.model.update_card(key, status=st, progress=view.fraction if st == "downloading" else None)
@@ -1179,6 +1319,7 @@ class MainWindow(QMainWindow):
         self._lib_dirty = True
         self.browser.model.update_card(key, status=states.from_asset(row), local_id=row["id"], progress=None,
                                        size_bytes=row.get("size_bytes") or 0)
+        self._batch_event(view.id, "done")
         self.statusBar().showMessage(f"“{row['name']}” downloaded and added to your library.", 8000)
         if self.is_local_view():
             self.refresh(keep_scroll=True)
@@ -1207,6 +1348,9 @@ class MainWindow(QMainWindow):
 
     @_live
     def _on_registration_error(self, label: str, why: str) -> None:
+        for tid, key in list(getattr(self, "_batch_tasks", {}).items()):
+            if self._batch and key in self._batch.members and self._batch.members[key].title in label:
+                self._batch_event(tid, "failed", f"could not be added to the library: {why}")
         self.bottom.activity.upsert(f"dl-register:{label}", f"Library · {label}", "failed", why)
         self.bottom.show_tab(1, expand=True)
 
@@ -1221,7 +1365,8 @@ class MainWindow(QMainWindow):
                 self.bottom.downloads.remove_task(tid)
                 self.browser_dl.requests.pop(tid, None)
                 try:
-                    self.browser_dl.start(req.uid, req.url, req.name, req.listing_type, req.api_price, req.api_discounted)
+                    self.browser_dl.start(req.uid, req.url, req.name, req.listing_type, req.api_price, req.api_discounted,
+                                          auto_quality=req.auto_quality)
                 except RuntimeError as exc:
                     self.statusBar().showMessage(str(exc), 8000)
             elif action == "remove" and not req.active:
@@ -1671,6 +1816,10 @@ class MainWindow(QMainWindow):
         self._browser_row(req)
         st = {"waiting_browser": "queued", "listing": "queued", "plan_sent": "queued", "needs_user": "queued", "needs_confirm": "queued", "choose": "queued",
               "downloading": "downloading", "verifying": "processing", "registering": "processing", "failed": "failed"}.get(req.state)
+        if req.state == "done":
+            self._batch_event(req.id, "done", req.fallback)
+        elif req.state == "failed":
+            self._batch_event(req.id, "failed", req.message)
         if req.state == "done":
             asset = self.ctx.db.get_asset_by_provider("fab", req.uid)
             if asset:

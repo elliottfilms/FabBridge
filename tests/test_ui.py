@@ -1006,3 +1006,63 @@ class ImportButtonFollowsTheScene(unittest.TestCase):
             self.assertEqual(self.status(), "imported")
         finally:
             self.ctx.settings.track_scene_state = True
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+class BatchDownloadFlow(Pump, unittest.TestCase):
+    """Issue 1: several assets, ONE quality dialog, fallback flagged, summary at the end."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.app, cls.ctx, cls.win, cls.haven, cls.fab, cls.srv = make_window(Path(cls.tmp.name))
+        Pump.app = cls.app
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.win.close()
+        cls.ctx.db.close()
+        cls.tmp.cleanup()
+
+    def test_one_dialog_for_the_batch_with_override_fallback_and_summary(self):
+        from unittest import mock
+        from fabbridge.application import batch_dialog
+        w = self.win
+        w.sidebar.select({"view": "discover"}, emit=True)
+        self.pump(lambda: len(w.browser.model.cards) == 4)
+        cards = [w.browser.model.card_at(w.browser.model.row_of(k)) for k in ("polyhaven:rock_wall", "polyhaven:brick_floor", "polyhaven:old_chair")]
+        self.assertTrue(all(w._batch_downloadable(c) for c in cards))
+        dialogs, summaries = [], []
+
+        def fake_exec(dlg):
+            dialogs.append(dlg)
+            dlg.default.setCurrentIndex(dlg.default.findData("8k"))                 # the haven fake offers 1k/2k/4k only
+            dlg.combos[0].setCurrentIndex(dlg.combos[0].findData("1k"))              # one asset overridden to 1K
+            return 1
+        with mock.patch.object(batch_dialog.BatchDialog, "exec", fake_exec),                 mock.patch("fabbridge.application.main_window.QMessageBox.information", lambda *a, **k: summaries.append(a[2])):
+            w._download_batch(cards)
+            self.pump(lambda: summaries, secs=40)
+        self.assertEqual(len(dialogs), 1, "the quality is asked ONCE for the whole batch")
+        text = summaries[0]
+        self.assertIn("3 downloaded, 0 skipped, 0 failed", text)
+        self.assertIn("Brick Floor: 8K / Original not offered, used 4K / High", text)   # fallback flagged
+        self.assertNotIn("Rock Wall: 8K", text)                                          # the 1K override was honoured
+        self.assertTrue((Path(self.ctx.db.get_asset_by_provider("polyhaven", "rock_wall")["local_path"]) / "source" / "1K").is_dir())
+        self.assertTrue((Path(self.ctx.db.get_asset_by_provider("polyhaven", "brick_floor")["local_path"]) / "source" / "4K").is_dir())
+        self.assertEqual(self.ctx.settings.batch_quality, "8k")                          # remembered for next time
+        self.assertIsNone(w._batch)
+
+    def test_assets_already_in_the_library_are_skipped_and_cancel_ends_the_batch(self):
+        from unittest import mock
+        from fabbridge.application import batch_dialog
+        w = self.win
+        w.sidebar.select({"view": "discover"}, emit=True)
+        self.pump(lambda: len(w.browser.model.cards) == 4)
+        c = w.browser.model.card_at(w.browser.model.row_of("polyhaven:sunny_field"))
+        summaries = []
+        with mock.patch.object(batch_dialog.BatchDialog, "exec", lambda dlg: 1),                 mock.patch("fabbridge.application.main_window.QMessageBox.information", lambda *a, **k: summaries.append(a[2])):
+            w._download_batch([c], already=[w.browser.model.card_at(w.browser.model.row_of("polyhaven:rock_wall"))])
+            w._batch_cancel_all()
+            self.pump(lambda: summaries, secs=10)
+        self.assertIn("Skipped:", summaries[0])
+        self.assertIn("already in your library", summaries[0])

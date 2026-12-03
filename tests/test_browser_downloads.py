@@ -122,6 +122,30 @@ class StateMachineTests(unittest.TestCase, Fixture):
         self.assertEqual(self.sent[-1]["type"], "read_options")
         self.bd.on_browser({"type": "options", "request_id": r.id, "uid": UID, "options": options or SWORD})
 
+    def test_batch_request_picks_the_quality_itself_and_asks_the_browser_without_a_prompt(self):
+        r = self.bd.start(UID, URL, "Sword", price=0.0, discounted=False, auto_quality="1k")
+        self.to_choose(r)
+        plan = [m for m in self.sent if m["type"] == "plan"]
+        self.assertEqual(len(plan), 1, "a batch asset downloads without waiting for the user to choose")
+        self.assertEqual((plan[0]["option"]["format"], plan[0]["option"]["quality"]), ("FBX", "Low quality"))
+        self.assertEqual(r.state, "plan_sent")
+        self.assertEqual(r.fallback, "")
+
+    def test_batch_request_falls_back_to_the_nearest_lower_quality_and_says_so(self):
+        no_raw = [o for o in SWORD if not (o["format"] == "FBX" and o["quality"] == "Raw")]
+        r = self.bd.start(UID, URL, "Sword", price=0.0, discounted=False, auto_quality="8k")
+        self.to_choose(r, no_raw)
+        plan = [m for m in self.sent if m["type"] == "plan"]
+        self.assertEqual(plan[0]["option"]["quality"], "High quality")             # no Original offered: the top one below it
+        self.assertIn("8K / Original not offered, used 4K / High", r.fallback)
+
+    def test_batch_request_can_ask_for_the_original_when_it_is_offered(self):
+        r = self.bd.start(UID, URL, "Sword", price=0.0, discounted=False, auto_quality="8k")
+        self.to_choose(r)
+        plan = [m for m in self.sent if m["type"] == "plan"]
+        self.assertEqual((plan[0]["option"]["format"], plan[0]["option"]["quality"]), ("FBX", "Raw"))
+        self.assertEqual(r.fallback, "")
+
     def test_every_option_is_presented_and_nothing_is_picked_or_downloaded_without_the_user(self):
         r = self.bd.start(UID, URL, "Sword", price=0.0, discounted=False)
         self.to_choose(r)

@@ -56,6 +56,7 @@ class Settings:
     max_downloads: int = 3                  # simultaneous downloads
     auto_import_after_download: bool = False   # send a finished download straight to the connected Houdini
     delete_archives_after_import: bool = True   # remove the downloaded .zip from Downloads once it is in the library
+    batch_quality: str = "4k"               # last quality chosen in the batch download dialog (remembered between sessions)
     default_resolution: str = "2k"          # preselected size in the download controls when the asset offers it
     # Application updates (documentation/product-plan.md): where releases are published and how often to look.
     update_source: str = "elliottfilms/FabBridge"              # https URL of the FabBridge manifest or a GitHub Releases API list; empty = not configured

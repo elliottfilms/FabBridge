@@ -64,6 +64,8 @@ class Request:
     label: str = ""                       # the format name FabBridge asked Fab for, as shown on Fab's page
     format: str = ""
     explanation: str = ""
+    auto_quality: str | None = None       # batch download: pick this quality by itself, no per-asset choice
+    fallback: str = ""                   # what the batch used instead when that quality was not offered
     path: str = ""
     received: int = 0
     total: int = 0
@@ -194,11 +196,12 @@ class BrowserDownloads:
         return next((r for r in self.requests.values() if r.active), None)
 
     def start(self, uid: str, url: str, name: str, listing_type: str = "", price: float | None = None,
-              discounted: bool | None = None) -> Request:
+              discounted: bool | None = None, auto_quality: str | None = None) -> Request:
         same = next((r for r in self.requests.values() if r.active and r.uid == uid.lower()), None)
         if same:                                                  # several different assets can run at once, not the same one twice
             raise RuntimeError(f"“{same.name}” is already being downloaded.")
-        req = Request(uuid.uuid4().hex[:12], uid.lower(), url, name, listing_type, api_price=price, api_discounted=discounted)
+        req = Request(uuid.uuid4().hex[:12], uid.lower(), url, name, listing_type, api_price=price, api_discounted=discounted,
+                      auto_quality=auto_quality)
         req.history.append((time.time(), req.state, req.message))
         self.requests[req.id] = req
         req.open_msg = {"type": "open_listing", "request_id": req.id, "uid": req.uid, "url": url}
@@ -413,6 +416,16 @@ class BrowserDownloads:
             return
         r.sel_key = (default_option(opts, fmt) or {}).get("key", "")
         r.needs = ""
+        if r.auto_quality:                                       # part of a batch: the quality was chosen once, for all assets
+            from .batch import pick_fab_option
+            o, note = pick_fab_option(opts, r.auto_quality, fmt)
+            if o is None:
+                r.set("failed", f"No usable download option for this asset ({note}).")
+                return
+            r.sel_key, r.fallback = o["key"], note
+            r.set("choose", "Quality chosen by the batch.")
+            self.download_selected(r.id)
+            return
         r.set("choose", "Choose the format and quality, then press Download.")
 
     def select_option(self, request_id: str, key: str) -> None:
