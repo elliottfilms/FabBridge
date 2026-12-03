@@ -66,8 +66,10 @@ class HoudiniBridgeServer:
                  handshake_timeout: float = 5.0, host: str = "127.0.0.1", job_timeout: float = 900.0,
                  on_raise: Callable[[], None] | None = None,
                  on_browser: Callable[[dict], None] | None = None,
-                 on_scene: Callable[[str, dict, dict], None] | None = None):
+                 on_scene: Callable[[str, dict, dict], None] | None = None,
+                 on_validate: Callable[[dict], None] | None = None):
         self.on_scene = on_scene or (lambda sid, before, after: None)
+        self.on_validate = on_validate or (lambda m: None)
         self.on_browser = on_browser or (lambda m: None)
         self._browsers: dict[str, Session] = {}
         self.job_timeout = job_timeout
@@ -173,6 +175,18 @@ class HoudiniBridgeServer:
     def job(self, job_id: str) -> Job | None:
         with self._lock:
             return self._jobs.get(job_id)
+
+    def send_validate(self, session_id: str, request_id: str, path: str) -> bool:
+        """Ask a Houdini session to run the USD diagnostic on ``path`` (answered with a ``validate_result`` message)."""
+        with self._lock:
+            sess = self._sessions.get(session_id)
+        if sess is None:
+            return False
+        try:
+            self._send(sess, {"type": "validate", "request_id": request_id, "path": path})
+            return True
+        except (OSError, P.ProtocolError):
+            return False
 
     def send_batch(self, session_id: str, items: list[dict], merge: bool = True) -> None:
         """Send the held import messages (from ``send_import(hold=...)``) as ONE request: Houdini imports them inside a single
@@ -411,6 +425,12 @@ class HoudiniBridgeServer:
                 self.on_raise()
             except Exception:
                 log.exception("raise callback failed")
+        elif t == "validate_result":
+            try:
+                self.on_validate({"request_id": str(m.get("request_id") or ""), "ok": bool(m.get("ok")), "text": str(m.get("text") or "")[:60000],
+                                  "problems": [str(p) for p in (m.get("problems") or [])][:100], "session": sess.id})
+            except Exception:
+                log.exception("validate callback failed")
         elif t == "scene_state":                   # which imported assets are in this Houdini scene right now
             raw = m.get("assets")
             new = {}

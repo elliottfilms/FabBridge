@@ -16,6 +16,7 @@ conversion), so the original quality and colour data are untouched.
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass, field
@@ -24,6 +25,8 @@ from pathlib import Path
 from ..importer import (FORMAT_PRIORITY, READERS, USD_FORMATS, ImportPlanError, _ReadFailure, _destroy, _hou_path, build_reader,
                         import_scale, node_name, replace_or_create, tag_display_name)
 from ..materials.spec import MaterialSpec, build_specs
+
+log = logging.getLogger("fabbridge_houdini")
 
 
 @dataclass
@@ -419,12 +422,29 @@ def run_usd_reference(asset: dict, plan: "ComponentPlan", options: dict, feats: 
         msg += f" The scene's own materials are used; {len(plan.specs)} downloaded texture set(s) were not applied."
     if skipped:
         msg += f" Not imported (could not be read as a single scene): {', '.join(skipped)}."
+    msg += _validation_note(lod.file)
     plan.usd_path = lod.file.replace("\\", "/")                 # the gallery entry points at the scene itself
     gallery_note, item = _maybe_register_gallery(asset, options, plan)
     if gallery_note:
         msg += " " + gallery_note
     return {"ok": True, "message": msg, "nodes": [n.path() for n in created], "usd": plan.usd_path,
             **({"gallery": item} if item else {})}
+
+
+def _validation_note(path: str) -> str:
+    """Run the USD diagnostic on a scene that was just referenced and say so when it finds a reason for flat shading (materials
+    outside the default prim, missing textures, ...). The full report goes to the log; never raises."""
+    try:
+        from .diagnose import diagnose, format_report
+        d = diagnose(path)
+    except Exception:                                            # noqa: BLE001 - a check must never fail an import
+        log.debug("USD validation unavailable", exc_info=True)
+        return ""
+    if d["ok"]:
+        return ""
+    log.warning("%s", format_report(d))
+    shown = "; ".join(d["problems"][:2]) + (f"; and {len(d['problems']) - 2} more" if len(d["problems"]) > 2 else "")
+    return f" Check found {len(d['problems'])} problem(s) that can make it render flat: {shown}. Right-click > Validate asset for the full report."
 
 
 def _maybe_register_gallery(asset: dict, options: dict, plan: "ComponentPlan"):

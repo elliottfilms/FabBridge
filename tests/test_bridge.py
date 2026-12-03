@@ -152,6 +152,18 @@ class ServerClientTests(BridgeBase):
         self.assertEqual(calls, [(3, True)])
         self.assertEqual([m["asset"]["name"] for m in c.received], ["Rock", "Tree", "Fern"])
 
+    def test_validate_roundtrip_answers_even_without_pxr(self):
+        got = []
+        self.server.on_validate = got.append
+        c = self.client()
+        self.assertTrue(wait_for(lambda: c.status == CONNECTED))
+        self.assertTrue(self.server.send_validate("Houdini A", "r1", str(Path(self.dir) / "nope.usd")))
+        self.assertTrue(wait_for(lambda: bool(got)))
+        self.assertEqual(got[0]["request_id"], "r1")
+        self.assertFalse(got[0]["ok"])
+        self.assertTrue(got[0]["text"])                           # either 'file not found' or 'could not run' (no pxr here)
+        self.assertFalse(self.server.send_validate("nope", "r2", "x"))
+
     def test_batch_to_a_gone_session_fails_every_job(self):
         c = self.client()
         self.assertTrue(wait_for(lambda: c.status == CONNECTED))

@@ -170,6 +170,8 @@ class BridgeClient:
                         self._do_import(sock, m)
                     elif m and m["type"] == "import_batch":
                         self._do_batch(sock, m)
+                    elif m and m["type"] == "validate":
+                        self._do_validate(sock, m)
             finally:
                 beat_stop.set()
         finally:
@@ -208,6 +210,20 @@ class BridgeClient:
             return str(self.session_info().get("hip") or "")
         except Exception:
             return ""
+
+    def _do_validate(self, sock, m: dict) -> None:
+        """Run the USD diagnostic on a file (reads with pxr only; touches no scene node, so no main-thread hop is needed)."""
+        reply = {"type": "validate_result", "request_id": m.get("request_id"), "ok": False, "text": "", "problems": []}
+        try:
+            from .usd import diagnose
+            d = diagnose.diagnose(str(m.get("path") or ""))
+            text = diagnose.format_report(d)
+            log.info("%s", text)
+            reply.update(ok=bool(d["ok"]), text=text, problems=d["problems"])
+        except Exception as exc:
+            log.exception("validate failed")
+            reply["text"] = f"The diagnostic could not run: {type(exc).__name__}: {exc}"
+        self._send(sock, reply)
 
     def _do_batch(self, sock, m: dict) -> None:
         """Several imports as one undo step (see ``batch.run_batch``); each asset's result is sent as soon as it is done."""

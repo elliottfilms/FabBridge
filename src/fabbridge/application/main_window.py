@@ -83,6 +83,7 @@ class _Qt(QObject):
     raise_window = Signal()
     browser = Signal(dict)
     scene = Signal(str, dict, dict)
+    validated = Signal(dict)
 
 
 def _live(fn):
@@ -422,13 +423,15 @@ class MainWindow(QMainWindow):
             self._qt.sessions.connect(self._houdini_sessions)
             self._qt.job.connect(self._houdini_job)
             self._qt.scene.connect(self._scene_state)
+            self._qt.validated.connect(self._validate_result)
             self._houdini_wired = True
         try:
             self.houdini = HoudiniBridgeServer(
                 s.houdini_port, ensure_token(s.config_dir),
                 on_sessions=lambda ss: self._qt.sessions.emit(ss), on_job=lambda j: self._qt.job.emit(_snapshot(j)),
                 on_raise=lambda: self._qt.raise_window.emit(), on_browser=lambda m: self._qt.browser.emit(m),
-                on_scene=lambda sid, before, after: self._qt.scene.emit(sid, dict(before), dict(after)))
+                on_scene=lambda sid, before, after: self._qt.scene.emit(sid, dict(before), dict(after)),
+                on_validate=lambda m: self._qt.validated.emit(dict(m)))
             # The preferred port may be taken (another program, a second FabBridge): fall back to the next ones and
             # publish whichever we got in bridge.json, which is where the Houdini side looks.
             self.houdini.port = self.houdini.start_on_any_port(s.houdini_port)
@@ -1127,6 +1130,10 @@ class MainWindow(QMainWindow):
         imp = menu.addAction(f"Import selected ({len(local_ids)}) into Houdini" if len(local_ids) > 1 else "Import into Houdini")
         imp.setEnabled(bool(local_ids and sid))
         imp.triggered.connect(self.import_selected)
+        val = menu.addAction("Validate asset")
+        val.setToolTip("Check the asset's USD (materials, bindings, textures) in the connected Houdini and show the findings")
+        val.setEnabled(bool(card.local_id and sid))
+        val.triggered.connect(lambda: self._validate_asset(card))
         menu.exec(pos)
 
     # ---- batch downloads: one quality choice for many assets ---------------------------------------------------------
@@ -1541,6 +1548,45 @@ class MainWindow(QMainWindow):
                                      + (f"; {len(skipped)} skipped" if skipped else ""), 8000)
         if skipped:
             QMessageBox.information(self, "Some assets were not sent", "\n".join(skipped))
+
+    def _validate_asset(self, card) -> None:
+        """Right-click > Validate asset: Houdini reads the asset's USD and reports why it might render flat (materials outside the
+        default prim, unresolved or missing textures, purpose-only bindings, shader types...). The report is also logged."""
+        a = self._asset_for(card)
+        sid = self.info.session_combo.currentData()
+        if not a or not sid or not self.houdini:
+            return
+        inv = (a.get("meta") or {}).get("inventory") or {}
+        root = Path(a["local_path"]) / "source"
+        usd = [str(root / m["file"]) for m in inv.get("meshes", []) if str(m.get("format", "")).lower() in ("usd", "usdc", "usda", "usdz")]
+        if not usd:
+            QMessageBox.information(self, "Validate asset", f"“{a['name']}” has no USD file to check (only USD assets are validated).")
+            return
+        self._validating = getattr(self, "_validating", {})
+        rid = uuid.uuid4().hex[:10]
+        self._validating[rid] = (a["name"], len(usd))
+        if not self.houdini.send_validate(sid, rid, usd[0]):
+            self._validating.pop(rid, None)
+            QMessageBox.warning(self, "Validate asset", "That Houdini session is no longer connected.")
+            return
+        self.statusBar().showMessage(f"Validating “{a['name']}” in Houdini…", 6000)
+
+    @_live
+    def _validate_result(self, m: dict) -> None:
+        name, n = (getattr(self, "_validating", {}) or {}).pop(m.get("request_id"), ("asset", 1))
+        log.info("Validate asset “%s”: %s", name, "ok" if m.get("ok") else f"{len(m.get('problems') or [])} problem(s)")
+        box = QMessageBox(self)
+        box.setWindowTitle(f"Validate asset: {name}")
+        box.setIcon(QMessageBox.Information if m.get("ok") else QMessageBox.Warning)
+        box.setText("No structural problem found in the USD." if m.get("ok") else
+                    f"{len(m.get('problems') or [])} problem(s) found:\n• " + "\n• ".join((m.get("problems") or [])[:8]))
+        if n > 1:
+            box.setInformativeText(f"The asset has {n} USD files; the first one was checked.")
+        box.setDetailedText(m.get("text") or "")
+        box.setStandardButtons(QMessageBox.Ok)
+        box.setAttribute(Qt.WA_DeleteOnClose)
+        box.show()
+        self._validate_box = box
 
     def _open_options(self) -> None:
         s = self.ctx.settings

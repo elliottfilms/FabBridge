@@ -43,3 +43,17 @@ Each item is one commit. "Test by hand" lists what to click in a real Houdini; t
   include one undownloaded asset: it is listed as skipped; turn off *Merge batch imports*, import again: no Merge LOP.
 - Automated: `tests/hython/test_batch.py`, `tests/test_bridge.py` (batch messages), `tests/test_ui.py` `HoudiniWiringTests`.
 - Not done: queueing undownloaded assets to download-then-import automatically (they are skipped with a message instead).
+
+### Issue 4: Megaplants USD renders flat (diagnostic only so far)
+- New `fabbridge_houdini/usd/diagnose.py` reports the default prim, whether every Material is inside it, every `material:binding`
+  (all-purpose, `full`, `preview`) and whether its target exists, every texture's authored path / resolved path / exists (UDIM
+  tiles looked up on disk), the surface shader type, and opacity / translucency inputs, then lists the problems it infers.
+- Right-click > **Validate asset** runs it in the connected Houdini and shows the report; a USD-reference import now runs it
+  too and adds "Check found N problem(s) ..." to the import message and the log. From a shell:
+  `hython -m fabbridge_houdini.usd.diagnose <file.usd>` (with `houdini/scripts/python` on `PYTHONPATH`).
+- Test by hand: import a Megaplant, then right-click it > Validate asset; send the report (Details button) so the fix can be
+  chosen from real findings.
+- Automated: `tests/hython/test_diagnose.py`, `tests/test_bridge.py` (validate round trip).
+- NOT fixed yet: no Megaplant with textures was available on the development PC, so the actual cause of the flat colour is
+  unconfirmed and no speculative repair (re-rooting materials, rebuilding MaterialX from textures, opacity/translucency) was shipped.
+  Only a real report tells which of those applies.
