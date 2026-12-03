@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..importer import (FORMAT_PRIORITY, READERS, USD_FORMATS, ImportPlanError, _ReadFailure, _destroy, _hou_path, build_reader,
-                        import_scale, node_name, replace_or_create)
+                        import_scale, node_name, replace_or_create, tag_display_name)
 from ..materials.spec import MaterialSpec, build_specs
 
 
@@ -97,7 +97,7 @@ def plan_component(asset: dict, options: dict | None = None) -> ComponentPlan:
     if not converted or not os.path.isabs(str(converted)):
         raise ImportPlanError("No library 'converted' folder was provided, so the component can't be written.")
     name = str(asset.get("name") or "asset")
-    nm = node_name(name)
+    nm = node_name(name, asset.get("uid"))
     out_dir = str(Path(converted) / "usd" / nm)
     notes = []
     textures = asset.get("textures") or []
@@ -217,6 +217,8 @@ def run_component(asset: dict, options: dict | None = None) -> dict:
             # Component Geometry node's own SOP network, so no SOP object is left behind in /obj.
             box, replaced = replace_or_create(hou, hou.node("/stage"), "subnet", nm, uid, bool(options.get("duplicate")))
             created.append(box)
+            _adopt_box_name(plan, box)                    # a second instance gets its own name, prim path and output folder
+            nm = plan.node_name
             geos = []
             summary = []
             for lod in plan.lods:
@@ -275,7 +277,7 @@ def run_component(asset: dict, options: dict | None = None) -> dict:
                 raise _ReadFailure(errs)
             if not os.path.isfile(plan.usd_path):
                 raise _ReadFailure([f"the component file was not written: {plan.usd_path}"])
-            box.node("output0").setInput(0, co)
+            box.node("output0").setInput(0, tag_display_name(hou, box, co, "/" + nm, plan.name))
             box.layoutChildren()
             box.setComment(f"FabBridge: {plan.name}\n{plan.usd_path}")
             box.setDisplayFlag(True)
@@ -321,6 +323,18 @@ def variant_names(files: list[str]) -> list[str]:
     return names
 
 
+def _adopt_box_name(plan, box) -> None:
+    """The node may have been renamed to stay unique (importing the same asset again as a duplicate). The prim path and the
+    output folder follow the node, so the second instance never shares a prim or overwrites the first one's files."""
+    final = box.name()
+    if final == plan.node_name:
+        return
+    suffix = final[len(plan.node_name):] if final.startswith(plan.node_name) else "_" + final
+    plan.output_dir = plan.output_dir + suffix
+    plan.node_name = final
+    plan.usd_path = (Path(plan.output_dir) / f"{final}.usd").as_posix()
+
+
 def _reference_node(box, path: str, root: str, prim: str, name: str):
     ref = box.createNode("reference::2.0", name)
     ref.parm("num_files").set(1)
@@ -349,6 +363,7 @@ def run_usd_reference(asset: dict, plan: "ComponentPlan", options: dict, feats: 
         with hou.undos.group("FabBridge USD import"):
             box, replaced = replace_or_create(hou, hou.node("/stage"), "subnet", plan.node_name, uid, bool(options.get("duplicate")))
             created.append(box)
+            _adopt_box_name(plan, box)
             prim = "/" + plan.node_name
             variants = [(lod.file, feats["root"])]
             for alt in lod.alts:                              # the asset's other USD files become variants of one prim
@@ -379,7 +394,7 @@ def run_usd_reference(asset: dict, plan: "ComponentPlan", options: dict, feats: 
                 errs = _cook(hou, tail)
             if errs:
                 raise _ReadFailure(errs)
-            box.node("output0").setInput(0, tail)
+            box.node("output0").setInput(0, tag_display_name(hou, box, tail, prim, plan.name))
             box.layoutChildren()
             box.setComment(f"FabBridge: {plan.name}\n{lod.file}")
             box.setDisplayFlag(True)

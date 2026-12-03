@@ -127,7 +127,7 @@ class ImporterInHoudini(unittest.TestCase):
         r = importer.run_import(asset("obj", "tex", textures=[{"file": "a.png"}, {"file": "b.png"}]))
         self.assertTrue(r["ok"])
         self.assertIn("2 texture file(s) found but not applied", r["message"])
-        self.assertEqual(len(hou.node(r["nodes"][0]).children()), 2)       # reader + OUT only
+        self.assertEqual(len(hou.node(r["nodes"][0]).children()), 3)       # reader + unit-scale transform + OUT
 
 
 class FullRoundTrip(unittest.TestCase):

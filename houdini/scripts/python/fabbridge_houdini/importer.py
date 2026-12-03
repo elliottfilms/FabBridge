@@ -54,9 +54,45 @@ def validate_request(asset: dict, options: dict | None = None) -> list[dict]:
     return stages
 
 
-def node_name(name: str) -> str:
+def asset_token(uid) -> str:
+    """A short, stable, identifier-safe token for an asset id: two different assets never share one, however alike their names.
+    Fab ids are UUIDs (first 8 hex digits are kept, so the token is recognisable on the listing); anything else is hashed."""
+    import hashlib
+    tail = re.split(r"[:|]", str(uid or ""))
+    tail = next((t for t in tail if t and t not in ("fab", "polyhaven", "local", "component", "obj", "stage")), "")
+    if not tail:
+        return ""
+    flat = tail.replace("-", "").lower()
+    if re.fullmatch(r"[0-9a-f]{32}", flat):
+        return flat[:8]
+    return hashlib.sha1(tail.encode("utf-8")).hexdigest()[:8]
+
+
+def node_name(name: str, uid=None) -> str:
+    """``fab_<name>`` (display name, sanitised) plus ``_<id token>`` when the asset id is known. The display name alone is
+    NOT unique (two assets can both be called 'Rock'), so everything keyed on a node / prim name must include the id."""
     s = re.sub(r"[^A-Za-z0-9_]+", "_", name).strip("_") or "asset"
-    return "fab_" + (s if not s[0].isdigit() else "_" + s)
+    base = "fab_" + (s if not s[0].isdigit() else "_" + s)
+    tok = asset_token(uid)
+    return f"{base}_{tok}" if tok else base
+
+
+def tag_display_name(hou, box, tail, prim: str, display: str):
+    """Keep the friendly name on the scene: a ``quixel:displayName`` attribute on the asset prim (and node user data).
+    Returns the node to continue from (an Attribute Wrangle LOP after ``tail``)."""
+    box.setUserData("fabbridge_name", display)
+    try:
+        w = box.createNode("attribwrangle", "display_name")
+        w.setInput(0, tail)
+        w.parm("primpattern").set(prim)
+        w.parm("snippet").set("usd_setattrib(0, %s, 'quixel:displayName', %s);" % (_vex_str(prim), _vex_str(display)))
+        return w
+    except Exception:                                              # a label must never fail an import
+        return tail
+
+
+def _vex_str(s: str) -> str:
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def plan_import(asset: dict, options: dict | None = None) -> Plan:
@@ -143,12 +179,13 @@ def run_import(asset: dict, options: dict | None = None) -> dict:
     replaced = False
     try:
         with hou.undos.group("FabBridge import"):
-            nm = node_name(plan.name)
+            nm = node_name(plan.name, asset.get("uid"))
             if plan.reader == "reference":                      # USD straight into Solaris: one Reference LOP
                 ref, replaced = replace_or_create(hou, hou.node("/stage"), "reference::2.0", nm, uid, dup)
                 created.append(ref)
                 ref.parm("filepath1").set(_hou_path(plan.mesh_file))
-                ref.parm("primpath1").set("/" + nm)             # file's default prim -> /<nm> (verified)
+                ref.parm("primpath1").set("/" + ref.name())     # file's default prim -> /<node name>: unique per instance
+                ref.setUserData("fabbridge_name", plan.name)
                 errs = _cook_errors(hou, ref)
                 summary = "referenced USD"
                 top = ref
