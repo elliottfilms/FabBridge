@@ -57,8 +57,6 @@ class Settings:
     auto_import_after_download: bool = False   # send a finished download straight to the connected Houdini
     delete_archives_after_import: bool = True   # remove the downloaded .zip from Downloads once it is in the library
     default_resolution: str = "2k"          # preselected size in the download controls when the asset offers it
-    # Epic Games sign-in: the user's own OAuth client id (never shipped with FabBridge; the token goes to the OS store)
-    epic_client_id: str = ""
     # Application updates (documentation/product-plan.md): where releases are published and how often to look.
     update_source: str = "elliottfilms/FabBridge"              # https URL of the FabBridge manifest or a GitHub Releases API list; empty = not configured
     update_channel: str = "stable"          # stable | beta

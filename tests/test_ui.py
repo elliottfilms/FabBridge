@@ -21,8 +21,6 @@ except ImportError:  # core tests must still run without PySide6
     HAVE_QT = False
 
 if HAVE_QT:
-    from fabbridge.backend.auth.credentials import MemoryStore
-    from fabbridge.backend.auth.epic import EpicAuth
     from fabbridge.backend.downloads.manager import DownloadManager
     from fabbridge.backend.providers.base import (AssetProvider, DownloadItem, DownloadPlan, ProviderAsset, ProviderError,
                                                   SearchResult)
@@ -144,8 +142,7 @@ def make_window(base: Path, houdini_port=None):
     reg.register(haven)
     reg.register(fab)
     mgr = DownloadManager(2, history_file=base / "dl.json", backoff=(0.01, 0.02, 0.03))
-    auth = EpicAuth("", MemoryStore())
-    win = MainWindow(ctx, start_services=False, registry=reg, manager=mgr, auth=auth)
+    win = MainWindow(ctx, start_services=False, registry=reg, manager=mgr)
     win.show()
     return app, ctx, win, haven, fab, srv
 
@@ -479,28 +476,12 @@ class WindowTests(Pump, unittest.TestCase):
         w._update_status()
         self.assertIn("Library: 6 assets", w.sb["lib"].text())
         self.assertIn("Downloads idle", w.sb["dl"].text())
-        self.assertIn("Epic: not set up", w.sb["epic"].text())
         self.assertIn("Houdini: bridge off", w.sb["houdini"].text())
         d = w._diagnostics()
-        for key in ("Library", "Database", "Launcher port", "Houdini port", "Providers", "Epic"):
+        for key in ("Library", "Database", "Launcher port", "Houdini port", "Providers"):
             self.assertIn(key, d)
         self.assertIn("Poly Haven (download)", d["Providers"])
         self.assertIn("Fab (hand-off)", d["Providers"])
-
-    def test_account_indicator_and_dialog_are_honest(self):
-        from fabbridge.application.dialogs import AccountDialog
-        w = self.win
-        self.assertIn("Set up", w.topbar.account_btn.text())
-        dlg = AccountDialog(w.auth, w)
-        self.assertFalse(dlg.connect_btn.isEnabled())                              # no client id: nothing pretends to work
-        self.assertIn("not enabled", dlg.state.text())
-        self.assertIn("Fab library</b>: not available", dlg.caps.text())      # capabilities are separate and never faked
-        self.assertIn("Epic account</b>: not signed in", dlg.caps.text())
-        w.auth.client_id = "my-client"
-        dlg.refresh()
-        self.assertTrue(dlg.connect_btn.isEnabled())
-        self.assertIn("Not connected", dlg.state.text())
-        w.auth.client_id = ""
 
     def test_settings_dialog_saves_real_values(self):
         from fabbridge.application.dialogs import SettingsDialog
@@ -510,14 +491,12 @@ class WindowTests(Pump, unittest.TestCase):
                          ["General", "Library", "Providers", "Downloads", "Houdini", "Browser Integration", "Updates & Sync", "Colour Management"])
         dlg.max_dl.setValue(5)
         dlg.view_mode.setCurrentIndex(2)
-        dlg.epic_id.setText("abc123")
         dlg._save()
         dlg.done(0)
         from fabbridge.config import load_settings
         s = load_settings(self.ctx.settings.config_dir)
-        self.assertEqual((s.max_downloads, s.view_mode, s.epic_client_id), (5, "list", "abc123"))
-        self.ctx.settings.view_mode, self.ctx.settings.epic_client_id = "grid", ""
-        w.auth.client_id = ""
+        self.assertEqual((s.max_downloads, s.view_mode), (5, "list"))
+        self.ctx.settings.view_mode = "grid"
 
     def test_collection_rename_and_delete(self):
         w = self.win
@@ -908,3 +887,29 @@ class HoudiniWiringTests(Pump, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+class NoEpicSignIn(unittest.TestCase):
+    """The Epic sign-in was removed: downloads go through the browser extension, no account is ever connected."""
+
+    def test_no_account_ui_or_setting_remains(self):
+        from fabbridge.config import Settings
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(self.tmp.cleanup)
+        _, ctx, w, *_ = make_window(Path(self.tmp.name))
+        self.addCleanup(w.close)
+        self.assertFalse(hasattr(w.topbar, "account_btn"))
+        self.assertFalse(hasattr(w, "auth"))
+        self.assertFalse(hasattr(Settings(), "epic_client_id"))
+        from fabbridge.application.dialogs import SettingsDialog
+        dlg = SettingsDialog(ctx, w, houdini_info=w._houdini_info)
+        self.assertFalse(hasattr(dlg, "epic_id"))
+
+    def test_old_settings_file_with_epic_id_still_loads(self):
+        import json, tempfile
+        from fabbridge.config import load_settings
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "settings.json").write_text(json.dumps({"epic_client_id": "x", "max_downloads": 4}))
+            s = load_settings(d)
+            self.assertEqual(s.max_downloads, 4)

@@ -1,6 +1,6 @@
 """Poly Haven provider, built on the official public API (https://api.polyhaven.com).
 
-Verified against the live API and its OpenAPI spec while writing this (see documentation/assessment-and-plan.md):
+Verified against the live API and its OpenAPI spec while writing this (see documentation/archive/assessment-and-plan.md):
 keyless v1 endpoints ``/assets?type=``, ``/info/{id}``, ``/files/{id}``, ``/categories/{type}``; file trees are
 ``map -> resolution -> format -> {url, md5, size}`` (HDRIs: ``hdri -> resolution -> hdr|exr``); models/textures also
 carry ``blend/gltf/fbx/usd/mtlx`` containers with an ``include`` map of dependent files.

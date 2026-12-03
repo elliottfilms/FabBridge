@@ -124,6 +124,7 @@ def main(argv=None) -> int:
     ap.add_argument("--app", metavar="FabBridge.pyw", help="path written to FABBRIDGE_APP (default: beside houdini/)")
     ap.add_argument("--versions", action="store_true", help="print the supported Houdini versions installed here and exit")
     ap.add_argument("--no-query", action="store_true", help="do not start hython to ask for the preferences folder")
+    ap.add_argument("--query", action="store_true", help="with --list: also ask hython (slow, starts Houdini)")
     ap.add_argument("--remove", action="store_true")
     ap.add_argument("--force", action="store_true", help="overwrite an existing, different fabbridge.json")
     a = ap.parse_args(argv)
@@ -135,7 +136,7 @@ def main(argv=None) -> int:
         found = False
         vers = sorted({version_of(i) for i in install_dirs()} - {None}) or list(KNOWN_VERSIONS)
         for ver in vers:
-            p = find_prefs(ver)
+            p = find_prefs(ver, query=a.query)
             print(f"Houdini {ver}: {p if p else '(no preferences folder yet - start Houdini once)'}")
             found = found or bool(p)
         if not found:

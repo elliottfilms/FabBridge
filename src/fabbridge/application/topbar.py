@@ -1,4 +1,4 @@
-"""Top toolbar: search, provider/category/sort filters, view mode, thumbnail size, refresh, account."""
+"""Top toolbar: search, provider/category/sort filters, view mode, thumbnail size, refresh."""
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
@@ -26,7 +26,6 @@ class TopBar(QWidget):
     mode_changed = Signal(str)
     size_changed = Signal(int)
     refresh_clicked = Signal()
-    account_clicked = Signal()
     settings_clicked = Signal()
 
     def __init__(self, parent=None):
@@ -76,12 +75,6 @@ class TopBar(QWidget):
         self.settings_btn.setIcon(icons.icon("settings"))
         self.settings_btn.clicked.connect(self.settings_clicked.emit)
         lay.addWidget(self.settings_btn)
-        self.account_btn = QToolButton(objectName="account", toolTip="Epic Games account", iconSize=QSize(18, 18))
-        self.account_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.account_btn.setIcon(icons.icon("user"))
-        self.account_btn.setText("Epic · Not connected")
-        self.account_btn.clicked.connect(self.account_clicked.emit)
-        lay.addWidget(self.account_btn)
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -93,8 +86,6 @@ class TopBar(QWidget):
         self.format.setVisible(wide)
         self.slider.setVisible(w >= 720)          # thumbnail size is also a setting; keep the bar from overflowing
         self.settings_btn.setVisible(w >= 820)
-        compact = w < 900                          # account: icon only when space is tight (text is the tooltip)
-        self.account_btn.setToolButtonStyle(Qt.ToolButtonIconOnly if compact else Qt.ToolButtonTextBesideIcon)
 
     @staticmethod
     def _combo(items, width):
@@ -106,10 +97,6 @@ class TopBar(QWidget):
         for label, value in items:
             c.addItem(label, value)
         return c
-
-    def set_account(self, text: str, connected: bool) -> None:
-        self.account_btn.setText(text)
-        self.account_btn.setIcon(icons.icon("user", theme.OK if connected else theme.TEXT2, theme.OK if connected else theme.TEXT))
 
     def set_publisher(self, seller_id: str, name: str) -> None:
         """Add (or reuse) a 'Fab · <publisher>' entry and select it: the publisher filter."""

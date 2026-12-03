@@ -29,7 +29,7 @@ INSTALLER = ROOT / "houdini" / "package" / "install_package.py"
 
 PAGES = [("General", "Appearance of the asset browser."),
          ("Library", "Where downloaded assets live."),
-         ("Providers", "Poly Haven, Fab and your Epic Games identity."),
+         ("Providers", "Poly Haven and Fab."),
          ("Downloads", "How downloads behave and where browser downloads are picked up."),
          ("Houdini", "Install the FabBridge package and shelf into Houdini."),
          ("Browser Integration", "Connect FabBridge to your own browser to download from Fab."),
@@ -266,14 +266,10 @@ class SettingsDialog(QDialog):
                                       "intentionally not offered: a half-moved library is the one thing that can lose assets."))
 
     def _p_providers(self) -> QWidget:
-        self.epic_id = QLineEdit(self.s.epic_client_id, placeholderText="Leave empty")
-        self.epic_id.setMinimumWidth(240)
         parts = [self._card([("Poly Haven", "Official public API, no account. CC0 assets. Catalogue cached for 12 hours.",
                               self._button("Clear catalogue cache", self.clear_cache) if self.clear_cache else QLabel(""))]),
                  self._card([("Fab", "No public download API: FabBridge reads listing metadata and downloads through your own browser "
-                                     "(see Browser Integration).", QLabel(""))]),
-                 self._card([("Epic client id", "Developer override only. Signing in never enables Fab downloads; tokens live in Windows "
-                                                "Credential Manager.", self.epic_id)])]
+                                     "(see Browser Integration).", QLabel(""))])]
         return self._stack(*parts)
 
     def _button(self, text, fn) -> QPushButton:
@@ -397,7 +393,6 @@ class SettingsDialog(QDialog):
         s.auto_import_after_download = self.auto_imp.isChecked()
         s.delete_archives_after_import = self.del_zip.isChecked()
         s.watch_dir = self.watch.text().strip() or s.watch_dir
-        s.epic_client_id = self.epic_id.text().strip()
         if hasattr(self, "browser_page"):
             s.browser = self.browser_page.selected()
         if hasattr(self, "updates_panel"):

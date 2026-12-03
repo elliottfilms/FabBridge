@@ -29,8 +29,6 @@ class LargeCatalogueTests(unittest.TestCase):
         from fabbridge.application import theme
         from fabbridge.application.context import AppContext
         from fabbridge.application.main_window import MainWindow
-        from fabbridge.backend.auth.credentials import MemoryStore
-        from fabbridge.backend.auth.epic import EpicAuth
         from fabbridge.backend.downloads.manager import DownloadManager
         from fabbridge.backend.providers.base import AssetProvider, ProviderAsset, SearchResult
         from fabbridge.backend.providers.registry import ProviderRegistry
@@ -73,7 +71,7 @@ class LargeCatalogueTests(unittest.TestCase):
         reg = ProviderRegistry()
         reg.register(cls.big)
         cls.win = MainWindow(cls.ctx, start_services=False, registry=reg,
-                             manager=DownloadManager(1, history_file=base / "dl.json"), auth=EpicAuth("", MemoryStore()))
+                             manager=DownloadManager(1, history_file=base / "dl.json"))
         cls.win.resize(1500, 900)
         cls.win.show()
 

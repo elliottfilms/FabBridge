@@ -1,6 +1,6 @@
 """HTTP client for Fab's *public*, unofficial listing endpoints.
 
-Risks (also in documentation/phase1-feasibility.md): these endpoints are not an
+Risks (also in documentation/archive/phase1-feasibility.md): these endpoints are not an
 Epic-supported API, may change or be rate-limited or blocked at any time, and
 carry no stability promise. Hence: conservative request rate, strict host
 allow-lists, size caps, and clear errors instead of silent failure. No login, no

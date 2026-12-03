@@ -1,6 +1,6 @@
 """Fab provider: the unofficial PUBLIC listing endpoints behind the common provider interface.
 
-Honest scope (documentation/assessment-and-plan.md): search, metadata and previews work without login; there is no
+Honest scope (documentation/archive/assessment-and-plan.md): search, metadata and previews work without login; there is no
 verified, supported way to download from Fab programmatically, so ``can_download`` is False and acquisition is a
 hand-off (open the listing, the user gets the files through Fab's own UI, FabBridge detects and links them).
 """

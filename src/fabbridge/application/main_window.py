@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QInputDia
                                QSplitter, QVBoxLayout, QWidget)
 
 from ..backend.acquisition import Acquisition
-from ..backend.auth.epic import EpicAuth, resolve_client_id
 from ..backend import browser_integration as bi
 from ..backend.fab_library import FabLibrary
 from ..backend.browser_downloads import BrowserDownloads, Request as BrowserRequest, launch_browser_background
@@ -39,7 +38,7 @@ from .bottom_panel import BottomPanel
 from .browser_view import BrowserView
 from .cards import COMPACT, GRID, LIST, Card, ThumbnailLoader
 from .context import AppContext
-from .dialogs import AccountDialog, DiagnosticsDialog, SettingsDialog
+from .dialogs import DiagnosticsDialog, SettingsDialog
 from .info_panel import InfoPanel, fmt_size
 from .options_dialog import ImportOptionsDialog, merged
 from .sidebar import Sidebar
@@ -110,7 +109,7 @@ def run_dialog(dlg, keep=None):
 
 class MainWindow(QMainWindow):
     def __init__(self, ctx: AppContext, start_services: bool = True, fab_client=None, registry: ProviderRegistry | None = None,
-                 manager: DownloadManager | None = None, auth: EpicAuth | None = None):
+                 manager: DownloadManager | None = None):
         super().__init__()
         self.ctx = ctx
         s = ctx.settings
@@ -164,7 +163,6 @@ class MainWindow(QMainWindow):
         self.acquisition = Acquisition(self.registry, self.manager, ctx.library, Path(s.cache_dir) / "staging",
                                        on_registered=lambda row, view: self._qt.registered.emit(row, view),
                                        on_error=lambda label, why: self._qt.dl_error.emit(label, why))
-        self.auth = auth or EpicAuth(resolve_client_id(s.epic_client_id))
         self.loader = ThumbnailLoader(Path(s.cache_dir) / "thumbs")
         self.loader.ready.connect(self._thumb_ready)
 
@@ -213,7 +211,6 @@ class MainWindow(QMainWindow):
         self.sidebar.groups_changed.connect(self._nav_folded)
         self.topbar.refresh_clicked.connect(self._refresh_clicked)
         self.topbar.settings_clicked.connect(lambda: self._open_settings())
-        self.topbar.account_clicked.connect(self._open_account)
         self.browser.selection_changed.connect(self._selection_changed)
         self.browser.activated.connect(self._activated)
         self.browser.heart_clicked.connect(self.toggle_favourite)
@@ -260,7 +257,6 @@ class MainWindow(QMainWindow):
             self._startup_recovery()
             QTimer.singleShot(4000, self._update_startup)
         self.reload_collections()
-        self.update_account()
         self.refresh()
         self._update_status()
 
@@ -282,7 +278,7 @@ class MainWindow(QMainWindow):
     def _build_status_bar(self) -> None:
         sb = self.statusBar()
         sb.setSizeGripEnabled(False)
-        self.sb = {k: QLabel("") for k in ("conn", "dl", "lib", "epic", "houdini")}
+        self.sb = {k: QLabel("") for k in ("conn", "dl", "lib", "houdini")}
         for k, w in self.sb.items():
             w.setTextFormat(Qt.RichText)
             sb.addWidget(w)
@@ -316,10 +312,6 @@ class MainWindow(QMainWindow):
             self._lib_text = f"Library: {n} asset{'s' if n != 1 else ''} · {fmt_size(self.ctx.db.storage_usage())}"
             self._lib_dirty = False
         self.sb["lib"].setText(self._lib_text)
-        st = self.auth.status()
-        epic = {"connected": (theme.OK, f"Epic: {st.display_name or 'connected'}"), "expired": (theme.WARN, "Epic: session expired"),
-                "not_configured": (theme.MUTED, "Epic: not set up"), "disconnected": (theme.MUTED, "Epic: not connected")}[st.state]
-        self.sb["epic"].setText(self._dot(epic[0]) + epic[1])
         if self.houdini:
             ss = self.houdini.sessions()
             n = len(ss)
@@ -352,7 +344,7 @@ class MainWindow(QMainWindow):
              "Houdini sessions": ", ".join(x["name"] for x in self.houdini.sessions()) if self.houdini and self.houdini.sessions() else "none",
              "Providers": ", ".join(f"{p.name} ({'download' if p.can_download else 'hand-off'})" for p in self.registry.all()),
              "Poly Haven reachable": {None: "not checked", True: "yes", False: "no (using cache)"}[self._online],
-             "Downloads": self.bottom.downloads.summary(), "Epic": f"{self.auth.status().state} · store: {self.auth.store.name}"}
+             "Downloads": self.bottom.downloads.summary()}
         d.update({k: v for k, v in self._service_text.items() if v})
         return d
 
@@ -1230,21 +1222,7 @@ class MainWindow(QMainWindow):
             if a:
                 self._reveal_asset(a)
 
-    # ================================================================== account / settings
-    def update_account(self) -> None:
-        st = self.auth.status()
-        text = {"connected": f"Epic · {st.display_name or 'Connected'}", "expired": "Epic · Session expired",
-                "not_configured": "Epic · Set up", "disconnected": "Epic · Not connected"}[st.state]
-        self.topbar.account_btn.setToolTip("Epic Games account: " + {"connected": "connected", "expired": "session expired", "not_configured": "not set up (add your own client id in Settings)", "disconnected": "not connected"}[st.state])
-        self.topbar.set_account(text, st.connected)
-        self._update_status()
-
-    def _open_account(self) -> None:
-        dlg = AccountDialog(self.auth, self, open_settings=self._open_settings)
-        dlg.changed.connect(self.update_account)
-        run_dialog(dlg)
-        self.update_account()
-
+    # ================================================================== settings
     def _open_settings(self, tab: str | None = None) -> None:
         api = BrowserApi(self.integration, self._send_to_browser,
                          lambda: self.houdini.browser_links() if self.houdini else [], self._start_browser)
@@ -1270,11 +1248,9 @@ class MainWindow(QMainWindow):
 
     def _settings_saved(self) -> None:
         self.integration.browser = self.ctx.settings.browser if self.ctx.settings.browser in bi.BROWSERS else "chrome"
-        self.auth.client_id = resolve_client_id(self.ctx.settings.epic_client_id)
         self.info.auto_import.blockSignals(True)
         self.info.auto_import.setChecked(self.ctx.settings.auto_import_after_download)
         self.info.auto_import.blockSignals(False)
-        self.update_account()
         self.info.apply_defaults(merged(self.ctx.settings.import_defaults))
 
     # ================================================================== Houdini
